@@ -2,6 +2,8 @@ import { Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import PublicAnalytics from "@/components/PublicAnalytics";
+import { analyticsEnabled } from "@/lib/analytics";
 import { siteConfig } from "@/lib/site";
 
 const serif = Cormorant_Garamond({ subsets: ["latin"], variable: "--font-serif", weight: ["400", "500", "600", "700"] });
@@ -60,6 +62,7 @@ export default function RootLayout({ children }) {
         <Navbar />
         <div id="contenuto">{children}</div>
         <Footer />
+        {analyticsEnabled() && <PublicAnalytics />}
       </body>
     </html>
   );

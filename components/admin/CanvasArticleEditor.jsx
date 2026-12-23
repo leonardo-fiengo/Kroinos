@@ -6,11 +6,16 @@ import {
   AlignRight,
   ArrowLeft,
   Bold,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   GripVertical,
   Image as ImageIcon,
+  Eye,
+  Layers3,
+  PanelRight,
+  PenLine,
+  MoreHorizontal,
+  Check,
   Italic,
   Link2,
   Maximize2,
@@ -30,12 +35,12 @@ import {
   Upload,
   X
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Children, cloneElement, isValidElement, useEffect, useId, useMemo, useRef, useState } from "react";
 import ArticlePreview from "@/components/admin/ArticlePreview";
 
 const inputClass = "mt-2 min-h-11 w-full border border-black/18 bg-white px-3 py-2.5 text-[15px] text-black/82 outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-black/42 focus:border-wine focus:ring-1 focus:ring-wine/25";
 const labelClass = "text-[13px] font-medium text-black/68";
-const iconButtonClass = "grid h-11 w-11 place-items-center border border-transparent text-black/60 transition-[color,background-color,border-color,transform] duration-150 hover:bg-black/[.045] hover:text-black active:scale-[.98] disabled:opacity-25";
+const iconButtonClass = "studio-icon";
 
 const blockLibrary = [
   { type: "heading", label: "Titolo", icon: Type },
@@ -78,7 +83,7 @@ function normalizeBlock(block) {
       ...(normalized.type === "heading" ? { level: Number(normalized.level) === 3 ? 3 : 2 } : {})
     };
   }
-  if (normalized.type === "image") return { ...normalized, imageData: "", preview: "" };
+  if (normalized.type === "image") return { ...normalized, imageData: normalized.imageData || "", preview: normalized.imageData || "" };
   return normalized;
 }
 
@@ -87,8 +92,8 @@ function createDraft(article = null) {
     return {
       ...article,
       tags: article.tags || [],
-      coverImageData: "",
-      coverPreview: "",
+      coverImageData: article.coverImageData || "",
+      coverPreview: article.coverImageData || "",
       notes: article.notes || { acidity: 50, body: 50, tannins: 30, sweetness: 10, finish: 60 },
       blocks: (article.blocks || []).map(normalizeBlock)
     };
@@ -142,10 +147,7 @@ function blockSummary(block) {
 
 function draftForLocalStorage(draft) {
   const { coverImageData: _coverData, coverPreview: _coverPreview, ...safeDraft } = draft;
-  return {
-    ...safeDraft,
-    blocks: safeDraft.blocks.map(({ imageData: _imageData, preview: _preview, ...block }) => block)
-  };
+  return { ...safeDraft, coverImageData: draft.coverImageData || "", coverPreview: draft.coverImageData || "", blocks: draft.blocks.map(({ preview, ...block }) => ({ ...block, preview: block.imageData || "" })) };
 }
 
 function draftForPublishing(draft) {
@@ -157,11 +159,21 @@ function draftForPublishing(draft) {
 }
 
 function Field({ label, hint, children, className = "" }) {
+  const nameId = useId();
+  const hintId = `${nameId}-hint`;
+  function labelControls(nodes) {
+    return Children.map(nodes, (node) => {
+      if (!isValidElement(node)) return node;
+      if (["input", "select", "textarea"].includes(node.type)) return cloneElement(node, { "aria-labelledby": nameId, ...(hint ? { "aria-describedby": hintId } : {}) });
+      if (node.props.children) return cloneElement(node, {}, labelControls(node.props.children));
+      return node;
+    });
+  }
   return (
     <label className={`block ${className}`}>
-      <span className={labelClass}>{label}</span>
-      {hint && <span className="ml-2 text-[12px] text-black/48">{hint}</span>}
-      {children}
+      <span className={labelClass} id={nameId}>{label}</span>
+      {hint && <span id={hintId} className="ml-2 text-[12px] text-black/48">{hint}</span>}
+      {labelControls(children)}
     </label>
   );
 }
@@ -231,18 +243,21 @@ function LayersPanel({ blocks, selectedId, dragIndex, dragOverIndex, onSelect, o
 function ArticleInspector({ draft, setField, fileInput, onCover }) {
   return (
     <div className="space-y-6 p-5">
-      <div>
-        <p className="text-[13px] font-medium text-wine">Articolo</p>
-        <h2 className="mt-1 text-xl font-semibold">Testata e pubblicazione</h2>
-        <p className="mt-2 text-[13px] leading-5 text-black/55">Titolo e introduzione si possono scrivere direttamente nell’anteprima.</p>
-      </div>
-
-      <Field label="Indirizzo dell’articolo">
-        <div className="mt-2 flex border border-black/18 bg-white focus-within:border-wine focus-within:ring-1 focus-within:ring-wine/25">
-          <span className="flex items-center border-r border-black/10 bg-black/[.025] px-2 text-[12px] text-black/58">/article/</span>
-          <input value={draft.slug} onChange={(event) => setField("slug", slugify(event.target.value), { manualSlug: true })} className="min-w-0 flex-1 px-2 py-3 text-[13px] outline-none" />
+      <p className="text-[13px] leading-5 text-black/55">Organizza i dettagli della storia. Il titolo e l’introduzione restano direttamente modificabili nel manoscritto.</p>
+      <details open className="">
+        <summary className="cursor-pointer text-[14px] font-medium">Pubblicazione</summary>
+        <div className="mt-4 grid gap-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Categoria"><select value={draft.category} onChange={(event) => setField("category", event.target.value)} className={inputClass}>{["Vino", "Sake", "Olio", "Clima", "Cultura"].map((item) => <option key={item}>{item}</option>)}</select></Field>
+            <Field label="Livello"><select value={draft.difficulty} onChange={(event) => setField("difficulty", event.target.value)} className={inputClass}>{["Accessibile", "Curioso", "Intermedio", "Tecnico"].map((item) => <option key={item}>{item}</option>)}</select></Field>
+          </div>
+          <Field label="Regione"><input value={draft.region} onChange={(event) => setField("region", event.target.value)} className={inputClass} /></Field>
+          <Field label="Autore"><input value={draft.author} onChange={(event) => setField("author", event.target.value)} className={inputClass} /></Field>
+          <Field label="Data"><input type="date" value={draft.publishedAt} onChange={(event) => setField("publishedAt", event.target.value)} className={inputClass} /></Field>
+          <Field label="Etichette" hint="separate da virgole"><input value={draft.tags.join(", ")} onChange={(event) => setField("tags", event.target.value.split(",").map((tag) => tag.trim()).filter(Boolean))} className={inputClass} placeholder="vino, langhe" /></Field>
+          <label className="flex min-h-12 items-center gap-3 border border-black/12 bg-black/[.025] p-3 text-[14px]"><input type="checkbox" checked={draft.featured} onChange={(event) => setField("featured", event.target.checked)} className="h-5 w-5 accent-wine" /> Metti in evidenza</label>
         </div>
-      </Field>
+      </details>
 
       <div>
         <p className={labelClass}>Immagine di copertina</p>
@@ -262,24 +277,15 @@ function ArticleInspector({ draft, setField, fileInput, onCover }) {
         <Field label="URL della copertina" className="mt-4"><input value={draft.image} onChange={(event) => setField("image", event.target.value, { clearUpload: true })} className={inputClass} placeholder="https://…" /></Field>
       </details>
 
-      <details open className="border-t border-black/10 pt-5">
-        <summary className="cursor-pointer text-[14px] font-medium">Dettagli di pubblicazione</summary>
-        <div className="mt-4 grid gap-4">
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Categoria"><select value={draft.category} onChange={(event) => setField("category", event.target.value)} className={inputClass}>{["Vino", "Sake", "Olio", "Clima", "Cultura"].map((item) => <option key={item}>{item}</option>)}</select></Field>
-            <Field label="Livello"><select value={draft.difficulty} onChange={(event) => setField("difficulty", event.target.value)} className={inputClass}>{["Accessibile", "Curioso", "Intermedio", "Tecnico"].map((item) => <option key={item}>{item}</option>)}</select></Field>
-          </div>
-          <Field label="Regione"><input value={draft.region} onChange={(event) => setField("region", event.target.value)} className={inputClass} /></Field>
-          <Field label="Autore"><input value={draft.author} onChange={(event) => setField("author", event.target.value)} className={inputClass} /></Field>
-          <Field label="Data"><input type="date" value={draft.publishedAt} onChange={(event) => setField("publishedAt", event.target.value)} className={inputClass} /></Field>
-          <Field label="Etichette" hint="separate da virgole"><input value={draft.tags.join(", ")} onChange={(event) => setField("tags", event.target.value.split(",").map((tag) => tag.trim()).filter(Boolean))} className={inputClass} placeholder="vino, langhe" /></Field>
-          <label className="flex min-h-12 items-center gap-3 border border-black/12 bg-black/[.025] p-3 text-[14px]"><input type="checkbox" checked={draft.featured} onChange={(event) => setField("featured", event.target.checked)} className="h-5 w-5 accent-wine" /> Metti in evidenza</label>
-        </div>
-      </details>
-
       <details className="border-t border-black/10 pt-5">
-        <summary className="cursor-pointer text-[14px] font-medium">Opzioni avanzate</summary>
+        <summary className="cursor-pointer text-[14px] font-medium">SEO e opzioni avanzate</summary>
         <div className="mt-4 grid gap-4">
+          <Field label="Indirizzo dell’articolo">
+        <div className="mt-2 flex border border-black/18 bg-white focus-within:border-wine focus-within:ring-1 focus-within:ring-wine/25">
+          <span className="flex items-center border-r border-black/10 bg-black/[.025] px-2 text-[12px] text-black/58">/article/</span>
+          <input value={draft.slug} onChange={(event) => setField("slug", slugify(event.target.value), { manualSlug: true })} className="min-w-0 flex-1 px-2 py-3 text-[13px] outline-none" />
+        </div>
+      </Field>
           <Field label="Citazione iniziale"><textarea value={draft.pullQuote} onChange={(event) => setField("pullQuote", event.target.value)} rows={3} className={`${inputClass} resize-y`} /></Field>
           <Field label="URL della fonte"><input value={draft.sourceUrl} onChange={(event) => setField("sourceUrl", event.target.value)} className={inputClass} /></Field>
           <Field label="Nome della fonte"><input value={draft.sourceLabel} onChange={(event) => setField("sourceLabel", event.target.value)} className={inputClass} /></Field>
@@ -352,10 +358,14 @@ export default function CanvasArticleEditor({ article, storeStatus, onBack, onSa
   const [draft, setDraft] = useState(() => createDraft(article));
   const [originalSlug, setOriginalSlug] = useState(article?.slug || "");
   const [autoSlug, setAutoSlug] = useState(!article);
-  const [selectedId, setSelectedId] = useState("article");
+  const [selectedId, setSelectedId] = useState("");
   const [viewport, setViewport] = useState("desktop");
   const [canvasOnly, setCanvasOnly] = useState(false);
   const [mobilePanel, setMobilePanel] = useState("");
+  const [focusMode, setFocusMode] = useState(false);
+  const [confirmPublish, setConfirmPublish] = useState(false);
+  const confirmDialogRef = useRef(null);
+  const [localError, setLocalError] = useState(false);
   const [dragIndex, setDragIndex] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -370,6 +380,7 @@ export default function CanvasArticleEditor({ article, storeStatus, onBack, onSa
   const shortcutActions = useRef({});
   const touchDrag = useRef(null);
   const skipNextLoad = useRef(false);
+  const publishInFlight = useRef(false);
   const words = useMemo(() => countWords(draft.blocks), [draft.blocks]);
   const readTime = Math.max(1, Math.ceil(words / 210));
   const selectedIndex = draft.blocks.findIndex((block) => block.id === selectedId);
@@ -383,7 +394,7 @@ export default function CanvasArticleEditor({ article, storeStatus, onBack, onSa
       const next = typeof updater === "function" ? updater(current) : updater;
       if (next === current) return current;
       const now = Date.now();
-      if (historyGroup.current.key !== groupKey || now - historyGroup.current.time > 700) {
+      if (!groupKey.startsWith("article-") && !groupKey.startsWith("block-") || historyGroup.current.key !== groupKey || now - historyGroup.current.time > 700) {
         past.current = [...past.current.slice(-39), current];
         future.current = [];
       }
@@ -438,10 +449,26 @@ export default function CanvasArticleEditor({ article, storeStatus, onBack, onSa
   useEffect(() => {
     if (!dirty) return undefined;
     const timer = window.setTimeout(() => {
-      window.localStorage.setItem(draftKey, JSON.stringify(draftForLocalStorage(draft)));
-      setLocalStatus("Salvato sul dispositivo");
+      try {
+        window.localStorage.setItem(draftKey, JSON.stringify(draftForLocalStorage(draft)));
+        setLocalError(false);
+        setLocalStatus("Bozza salvata sul dispositivo");
+      } catch {
+        setLocalError(true);
+        setLocalStatus("Bozza non salvata");
+      }
     }, 450);
     return () => window.clearTimeout(timer);
+  }, [dirty, draft, draftKey]);
+
+  useEffect(() => {
+    if (!dirty) return undefined;
+    function protectDraft(event) {
+      try { window.localStorage.setItem(draftKey, JSON.stringify(draftForLocalStorage(draft))); }
+      catch { event.preventDefault(); event.returnValue = ""; }
+    }
+    window.addEventListener("beforeunload", protectDraft);
+    return () => window.removeEventListener("beforeunload", protectDraft);
   }, [dirty, draft, draftKey]);
 
   useEffect(() => {
@@ -459,7 +486,7 @@ export default function CanvasArticleEditor({ article, storeStatus, onBack, onSa
   useEffect(() => {
     function onKeyDown(event) {
       if (!(event.ctrlKey || event.metaKey)) {
-        if (event.key === "Escape") setMobilePanel("");
+        if (event.key === "Escape") { setMobilePanel(""); if (!publishInFlight.current) setConfirmPublish(false); }
         return;
       }
       if (event.key.toLowerCase() === "s") {
@@ -475,6 +502,23 @@ export default function CanvasArticleEditor({ article, storeStatus, onBack, onSa
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  useEffect(() => {
+    if (!confirmPublish) return undefined;
+    const dialog = confirmDialogRef.current;
+    const previous = document.activeElement;
+    const buttons = () => [...dialog?.querySelectorAll("button:not(:disabled)") || []];
+    buttons()[0]?.focus();
+    function trap(event) {
+      if (event.key !== "Tab") return;
+      const available = buttons();
+      if (!available.length) { event.preventDefault(); return; }
+      if (event.shiftKey && document.activeElement === available[0]) { event.preventDefault(); available.at(-1)?.focus(); }
+      else if (!event.shiftKey && document.activeElement === available.at(-1)) { event.preventDefault(); available[0]?.focus(); }
+    }
+    dialog?.addEventListener("keydown", trap);
+    return () => { dialog?.removeEventListener("keydown", trap); previous?.focus?.(); };
+  }, [confirmPublish]);
 
   function setField(field, value, options = {}) {
     commitDraft((current) => ({
@@ -495,7 +539,11 @@ export default function CanvasArticleEditor({ article, storeStatus, onBack, onSa
       return { ...current, blocks };
     }, "add-block");
     setSelectedId(block.id);
-    if (window.innerWidth < 1180) setMobilePanel(type === "paragraph" || type === "heading" || type === "quote" ? "" : "inspector");
+    setMobilePanel(type === "image" || type === "button" ? "inspector" : "");
+    window.requestAnimationFrame(() => {
+      const target = document.querySelector(`[data-block-id="${block.id}"] textarea`);
+      if (target) { target.scrollIntoView({ block: "nearest" }); target.focus(); }
+    });
   }
 
   function updateBlock(id, patch) {
@@ -637,7 +685,8 @@ export default function CanvasArticleEditor({ article, storeStatus, onBack, onSa
   }
 
   async function saveArticle() {
-    if (saving || !storeStatus.ready) return;
+    if (publishInFlight.current || saving || !storeStatus.ready || !confirmPublish) return;
+    publishInFlight.current = true;
     setMessage(null);
     setSaving(true);
     setLocalStatus(originalSlug ? "Aggiornamento…" : "Pubblicazione…");
@@ -652,13 +701,15 @@ export default function CanvasArticleEditor({ article, storeStatus, onBack, onSa
       if (response.status === 401) return window.location.reload();
       if (!response.ok) throw new Error(result.error || "Non è stato possibile salvare l’articolo.");
 
-      window.localStorage.removeItem(draftKey);
-      const savedArticle = createDraft({ ...draft, ...result.article });
+      try { window.localStorage.removeItem(draftKey); } catch { /* Publication has already succeeded. */ }
+      const savedArticle = createDraft({ ...draft, ...result.article, coverImageData: "", coverPreview: "", blocks: (result.article.blocks || []).map((block) => ({ ...block, imageData: "", preview: "" })) });
       const previousSlug = originalSlug;
       skipNextLoad.current = true;
       setOriginalSlug(result.article.slug);
       setDraft(savedArticle);
       setDirty(false);
+      setLocalError(false);
+      setConfirmPublish(false);
       setLocalStatus(editing ? "Articolo aggiornato" : "Articolo pubblicato");
       past.current = [];
       future.current = [];
@@ -668,100 +719,171 @@ export default function CanvasArticleEditor({ article, storeStatus, onBack, onSa
       setMessage({ type: "error", text: error.message });
       setLocalStatus("Salvataggio non riuscito");
     } finally {
+      publishInFlight.current = false;
       setSaving(false);
     }
   }
 
-  shortcutActions.current = { save: saveArticle, undo, redo };
+  function saveLocalDraft(notify = true) {
+    if (!dirty) {
+      if (notify) setMessage({ type: "info", text: "Non ci sono modifiche da salvare." });
+      return true;
+    }
+    try {
+      window.localStorage.setItem(draftKey, JSON.stringify(draftForLocalStorage(draft)));
+      setLocalError(false);
+      setLocalStatus("Bozza salvata sul dispositivo");
+      if (notify) setMessage({ type: "info", text: "Bozza salvata qui. Il sito pubblico non è stato modificato." });
+      return true;
+    } catch {
+      setLocalError(true);
+      setLocalStatus("Bozza non salvata");
+      if (notify) setMessage({ type: "error", text: "Impossibile salvare la bozza sul dispositivo. Verifica lo spazio disponibile; non chiudere questa pagina." });
+      return false;
+    }
+  }
+
+  shortcutActions.current = { save: saveLocalDraft, undo, redo };
   const closeMobilePanel = () => setMobilePanel("");
   const leaveEditor = () => {
-    if (dirty) window.localStorage.setItem(draftKey, JSON.stringify(draftForLocalStorage(draft)));
+    if (dirty && !saveLocalDraft(false)) {
+      setMessage({ type: "error", text: "La bozza non è salvata. Riduci le immagini o libera spazio prima di uscire." });
+      return;
+    }
     onBack();
   };
+  const openPanel = (panel) => setMobilePanel((current) => current === panel ? "" : panel);
+  const openArticleSettings = () => { setSelectedId("article"); setMobilePanel("inspector"); };
+  const selectBlock = (id) => {
+    setSelectedId(id);
+    const block = draft.blocks.find((item) => item.id === id);
+    if (block?.type === "image" || block?.type === "button") setMobilePanel("inspector");
+  };
+  const selectViewport = (next) => {
+    setMobilePanel("");
+    setViewport(next);
+    setCanvasOnly(true);
+  };
+  const toggleWriting = () => { setCanvasOnly(false); setMobilePanel(""); };
+  const isTextBlock = selectedBlock && ["heading", "paragraph", "quote"].includes(selectedBlock.type);
 
   return (
-    <div className="admin-editor fixed inset-0 z-[100] flex min-h-0 flex-col bg-[#f4f3f0] text-[#171614]">
-      <header className={`grid min-h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center border-t-2 border-black border-b border-black/10 bg-white ${canvasOnly ? "" : "min-[1180px]:grid-cols-[248px_minmax(0,1fr)_296px]"}`}>
-        <div className="flex min-w-0 items-center gap-2 px-2 sm:px-4">
-          <button onClick={leaveEditor} className={iconButtonClass} aria-label="Torna agli articoli" title="Torna agli articoli"><ArrowLeft size={18} /></button>
-          <span className="truncate font-serif text-lg">Kroinos<span className="text-wine">.</span></span>
+    <div className="admin-editor studio-shell fixed inset-0 z-[100] flex min-h-0 flex-col">
+      <header className="studio-top">
+        <div className="studio-brand-group">
+          <button onClick={leaveEditor} className={iconButtonClass} aria-label="Torna agli articoli" title="Torna agli articoli"><ArrowLeft size={17} /></button>
+          <div className="studio-wordmark">Kroinos<span>.</span><small>Studio</small></div>
+          <span className="studio-top-divider" />
+          <div className="studio-title-meta">
+            <span className="studio-crumb-title">{draft.title || "Nuovo articolo"}</span>
+            <span className={`studio-status ${localError ? "is-error" : ""}`} aria-live="polite"><i className={dirty && !localStatus.includes("salvata") ? "is-pending" : ""} />{localStatus}</span>
+          </div>
         </div>
 
-        {!canvasOnly && (
-          <div className="hidden min-w-0 items-center justify-between border-x border-black/8 px-3 min-[1180px]:flex">
-            <div className="min-w-0">
-              <p className="truncate font-mono text-[12px] text-black/66">/article/{draft.slug || "nuovo-articolo"}</p>
-              <p className="mt-0.5 text-[12px] text-black/55" aria-live="polite">{localStatus}{dirty ? "" : " · tutto salvato"}</p>
-            </div>
-            <div className="ml-3 flex items-center gap-1">
-              <button onClick={() => setViewport("desktop")} className={`${iconButtonClass} ${viewport === "desktop" ? "bg-black text-white hover:bg-black hover:text-white" : ""}`} aria-label="Anteprima desktop" title="Anteprima desktop"><Monitor size={16} /></button>
-              <button onClick={() => setViewport("mobile")} className={`${iconButtonClass} ${viewport === "mobile" ? "bg-black text-white hover:bg-black hover:text-white" : ""}`} aria-label="Anteprima telefono" title="Anteprima telefono"><Smartphone size={16} /></button>
-              <button onClick={() => setCanvasOnly(true)} className={iconButtonClass} aria-label="Apri l’anteprima intera" title="Anteprima intera"><Maximize2 size={16} /></button>
-            </div>
-          </div>
-        )}
+        <div className="studio-mode-switch" role="group" aria-label="Modalità di lavoro">
+          <button type="button" onClick={toggleWriting} aria-pressed={!canvasOnly}><PenLine size={15} /><span>Scrivi</span></button>
+          <button type="button" onClick={() => selectViewport(viewport)} aria-pressed={canvasOnly}><Eye size={16} /><span>Anteprima</span></button>
+        </div>
 
-        <div className="ml-auto flex items-center justify-end gap-1 px-2 sm:px-3">
-          {canvasOnly && <><button onClick={() => setViewport("desktop")} className={`${iconButtonClass} ${viewport === "desktop" ? "bg-black text-white" : ""}`} aria-label="Anteprima desktop"><Monitor size={16} /></button><button onClick={() => setViewport("mobile")} className={`${iconButtonClass} ${viewport === "mobile" ? "bg-black text-white" : ""}`} aria-label="Anteprima telefono"><Smartphone size={16} /></button><button onClick={() => setCanvasOnly(false)} className="flex min-h-11 items-center gap-2 px-3 text-[13px] hover:bg-black/[.04]"><Minimize2 size={16} /> <span className="hidden sm:inline">Torna all’editor</span></button></>}
-          {!canvasOnly && <button onClick={() => setMobilePanel("blocks")} className={`${iconButtonClass} min-[1180px]:hidden`} aria-label="Blocchi e struttura" title="Blocchi e struttura"><Plus size={18} /></button>}
-          {!canvasOnly && <button onClick={() => setMobilePanel("inspector")} className={`${iconButtonClass} min-[1180px]:hidden`} aria-label="Impostazioni" title="Impostazioni"><Settings size={17} /></button>}
-          <button onClick={undo} disabled={past.current.length === 0} className={iconButtonClass} aria-label="Annulla" title="Annulla (Ctrl+Z)"><Undo2 size={17} /></button>
-          <button onClick={redo} disabled={future.current.length === 0} className={`${iconButtonClass} hidden sm:grid`} aria-label="Ripristina" title="Ripristina (Ctrl+Maiusc+Z)"><Redo2 size={17} /></button>
-          <button onClick={saveArticle} disabled={saving || !storeStatus.ready} title={!storeStatus.ready ? "Configura l’archivio GitHub per pubblicare online" : undefined} className="ml-1 flex min-h-11 items-center gap-2 bg-wine px-4 text-[13px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#7f0f20] active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-40">
-            <Save size={16} /> <span>{saving ? "Salvataggio…" : originalSlug ? "Aggiorna" : "Pubblica"}</span>
+        <div className="studio-actions">
+          <button type="button" onClick={() => saveLocalDraft()} disabled={saving} className="studio-secondary" aria-label="Salva bozza" title="Salva bozza (Ctrl+S)"><Save size={16} /><span>Salva bozza</span></button>
+          <button type="button" onClick={() => setConfirmPublish(true)} disabled={saving || !storeStatus.ready} title={!storeStatus.ready ? "Configura l’archivio GitHub per pubblicare online" : undefined} className="studio-publish">
+            <span>{saving ? "Salvataggio…" : originalSlug ? "Aggiorna" : "Pubblica"}</span><Check size={16} />
           </button>
         </div>
       </header>
 
-      {(message || deletedBlock || !storeStatus.ready) && (
-        <div className={`flex min-h-11 shrink-0 items-center justify-between gap-3 px-4 py-2 text-[13px] ${message?.type === "error" || !storeStatus.ready ? "bg-red-50 text-red-900" : deletedBlock ? "bg-[#171614] text-white" : "bg-blue-50 text-blue-950"}`} role="status" aria-live="polite">
-          <span className="flex items-center gap-2">{(message?.type === "info" || deletedBlock) ? <CheckCircle2 size={15} /> : null}{message?.text || (deletedBlock ? `${blockName(deletedBlock.block.type)} eliminato.` : "Configura l’archivio GitHub prima di pubblicare dal sito online.")}</span>
-          <div className="flex items-center gap-2">{deletedBlock && <button onClick={restoreDeletedBlock} className="min-h-9 border border-white/25 px-3 font-semibold hover:bg-white/10">Annulla</button>}{message && <button onClick={() => setMessage(null)} className="grid h-9 w-9 place-items-center" aria-label="Chiudi messaggio"><X size={16} /></button>}</div>
+      <div className="studio-commandbar">
+        <div className="studio-tools">
+          {!canvasOnly && <><button type="button" onClick={() => openPanel("blocks")} aria-expanded={mobilePanel === "blocks"} className="studio-tool" aria-label="Blocchi e struttura" title="Blocchi e struttura"><Layers3 size={17} /><span>Struttura</span></button>
+            <span className="studio-top-divider" />
+            <button type="button" onClick={undo} disabled={past.current.length === 0} className={iconButtonClass} aria-label="Annulla" title="Annulla (Ctrl+Z)"><Undo2 size={17} /></button>
+            <button type="button" onClick={redo} disabled={future.current.length === 0} className={iconButtonClass} aria-label="Ripristina" title="Ripristina (Ctrl+Maiusc+Z)"><Redo2 size={17} /></button></>}
+          {canvasOnly && <><button type="button" onClick={() => selectViewport("desktop")} aria-pressed={viewport === "desktop"} className="studio-tool" aria-label="Anteprima desktop"><Monitor size={17} /><span>Desktop</span></button>
+            <button type="button" onClick={() => selectViewport("mobile")} aria-pressed={viewport === "mobile"} className="studio-tool" aria-label="Anteprima telefono"><Smartphone size={17} /><span>Telefono</span></button></>}
+        </div>
+        {!canvasOnly && !focusMode && <div className="studio-insert-toolbar" role="toolbar" aria-label="Aggiungi contenuto">{blockLibrary.map(({ type, label, icon: Icon }) => <button key={type} type="button" onClick={() => addBlock(type)} className={iconButtonClass} aria-label={`Inserisci ${label.toLowerCase()}`} title={label}><Icon size={17} /></button>)}</div>}
+        <div className="studio-tools studio-tools-right">
+          {!canvasOnly && <><button type="button" onClick={() => { setFocusMode(!focusMode); closeMobilePanel(); }} aria-pressed={focusMode} className="studio-tool" aria-label={focusMode ? "Esci da focus" : "Modalità concentrazione"} title="Modalità concentrazione">{focusMode ? <Minimize2 size={17} /> : <Maximize2 size={17} />}<span>{focusMode ? "Esci da focus" : "Focus"}</span></button>
+            <button type="button" onClick={openArticleSettings} aria-expanded={mobilePanel === "inspector" && selectedId === "article"} className="studio-tool" aria-label="Impostazioni articolo" title="Impostazioni articolo"><Settings size={17} /><span>Articolo</span></button>
+            {selectedBlock && <button type="button" onClick={() => openPanel("inspector")} aria-expanded={mobilePanel === "inspector"} className="studio-tool" aria-label="Impostazioni blocco" title="Impostazioni blocco"><PanelRight size={17} /><span>Blocco</span></button>}</>}
+          {canvasOnly && <button type="button" onClick={toggleWriting} className="studio-tool" aria-label="Torna all’editor"><PenLine size={17} /><span>Torna all’editor</span></button>}
+        </div>
+      </div>
+
+      {(message || deletedBlock || !storeStatus.ready || localError) && (
+        <div className={`studio-alert ${message?.type === "error" || !storeStatus.ready || localError ? "is-error" : ""}`} role="status" aria-live="polite">
+          <span>{message?.text || (deletedBlock ? `${blockName(deletedBlock.block.type)} eliminato.` : localError ? "Bozza non salvata: verifica lo spazio sul dispositivo." : "Configura l’archivio GitHub prima di pubblicare dal sito online.")}</span>
+          <div className="flex items-center gap-2">{deletedBlock && <button onClick={restoreDeletedBlock} className="studio-secondary">Annulla</button>}{message && <button onClick={() => setMessage(null)} className={iconButtonClass} aria-label="Chiudi messaggio"><X size={16} /></button>}</div>
         </div>
       )}
 
-      <div className={`grid min-h-0 flex-1 ${canvasOnly ? "grid-cols-1" : "min-[1180px]:grid-cols-[248px_minmax(0,1fr)_296px]"}`}>
-        {!canvasOnly && (
-          <aside className={`${mobilePanel === "blocks" ? "admin-drawer-left fixed inset-y-0 left-0 z-[130] flex w-[min(340px,92vw)] pt-16" : "hidden"} min-h-0 flex-col border-r border-black/10 bg-white min-[1180px]:static min-[1180px]:flex min-[1180px]:w-auto min-[1180px]:pt-0`}>
-            <div className="sticky top-0 z-10 flex min-h-12 items-center justify-between border-b border-black/8 bg-white px-4 min-[1180px]:hidden"><span className="text-[15px] font-semibold">Blocchi e struttura</span><button onClick={closeMobilePanel} className={iconButtonClass} aria-label="Chiudi"><X size={18} /></button></div>
+      <div className="studio-workspace">
+        {!canvasOnly && mobilePanel === "blocks" && (
+          <aside className="studio-drawer studio-drawer-left admin-drawer-left" aria-label="Blocchi e struttura">
+            <div className="studio-drawer-header"><div><p>ORGANIZZA</p><h2>Struttura</h2></div><button onClick={closeMobilePanel} className={iconButtonClass} aria-label="Chiudi struttura"><X size={18} /></button></div>
             <BlockPalette onAdd={addBlock} />
-            <LayersPanel blocks={draft.blocks} selectedId={selectedId} dragIndex={dragIndex} dragOverIndex={dragOverIndex} onSelect={(id) => { setSelectedId(id); closeMobilePanel(); }} onDragStart={(index) => { setDragIndex(index); setDragOverIndex(index); }} onDragOver={setDragOverIndex} onDrop={dropBlock} onDragEnd={() => { setDragIndex(null); setDragOverIndex(null); }} onMove={moveBlock} pointerHandlers={pointerHandlers} />
+            <LayersPanel blocks={draft.blocks} selectedId={selectedId} dragIndex={dragIndex} dragOverIndex={dragOverIndex} onSelect={(id) => { setSelectedId(id); closeMobilePanel(); const target = id === "article" ? document.querySelector("[data-manuscript-header]") : document.querySelector(`[data-block-id="${id}"]`); target?.scrollIntoView({ block: "nearest" }); }} onDragStart={(index) => { setDragIndex(index); setDragOverIndex(index); }} onDragOver={setDragOverIndex} onDrop={dropBlock} onDragEnd={() => { setDragIndex(null); setDragOverIndex(null); }} onMove={moveBlock} pointerHandlers={pointerHandlers} />
           </aside>
         )}
-
-        <main className="flex min-h-0 min-w-0 flex-col bg-[#efeeeb]">
-          {!canvasOnly && <div className="flex min-h-12 shrink-0 items-center justify-between border-b border-black/8 px-3 min-[1180px]:hidden"><div className="min-w-0"><p className="truncate font-mono text-[12px] text-black/64">/article/{draft.slug || "nuovo-articolo"}</p><p className="text-[12px] text-black/52" aria-live="polite">{localStatus}</p></div><div className="flex gap-1"><button onClick={() => setViewport("desktop")} className={`${iconButtonClass} ${viewport === "desktop" ? "bg-black text-white" : ""}`} aria-label="Anteprima desktop"><Monitor size={16} /></button><button onClick={() => setViewport("mobile")} className={`${iconButtonClass} ${viewport === "mobile" ? "bg-black text-white" : ""}`} aria-label="Anteprima telefono"><Smartphone size={16} /></button><button onClick={() => setCanvasOnly(true)} className={iconButtonClass} aria-label="Anteprima intera"><Maximize2 size={16} /></button></div></div>}
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <ArticlePreview
-              draft={draft}
-              readTime={readTime}
-              viewport={viewport}
-              selectedBlockId={canvasOnly ? "" : selectedId}
-              dragOverIndex={dragOverIndex}
-              readOnly={canvasOnly}
-              onSelectArticle={() => { if (!canvasOnly) { setSelectedId("article"); if (window.innerWidth < 1180) setMobilePanel(""); } }}
-              onSelectBlock={(id) => { if (!canvasOnly) { setSelectedId(id); if (window.innerWidth < 1180) setMobilePanel(""); } }}
-              onUpdateArticle={setField}
-              onUpdateBlock={updateBlock}
-              onInsertBlock={addBlock}
-              onMoveBlock={moveBlock}
-              onDragStart={(index) => { setDragIndex(index); setDragOverIndex(index); }}
-              onDragOver={setDragOverIndex}
-              onDrop={dropBlock}
-              onDragEnd={() => { setDragIndex(null); setDragOverIndex(null); }}
-            />
-          </div>
+        <main className={`studio-scroll ${focusMode && !canvasOnly ? "is-focus" : ""}`}>
+          {!canvasOnly && <div className="studio-page-caption"><span><span className="studio-caption-dot" /> MANOSCRITTO</span><span>{draft.category} <b>·</b> {draft.blocks.length} blocchi</span></div>}
+          {!canvasOnly && selectedBlock && !focusMode && <div className="studio-context" role="toolbar" aria-label="Strumenti del blocco"><span>{blockName(selectedBlock.type)}</span>{isTextBlock && <>
+            <button type="button" onClick={() => updateBlock(selectedId, { bold: !selectedBlock.bold })} aria-pressed={selectedBlock.bold} className={iconButtonClass} aria-label="Grassetto"><Bold size={16} /></button>
+            <button type="button" onClick={() => updateBlock(selectedId, { italic: !selectedBlock.italic })} aria-pressed={selectedBlock.italic} className={iconButtonClass} aria-label="Corsivo"><Italic size={16} /></button></>}
+            <button type="button" onClick={() => moveBlock(selectedIndex, -1)} disabled={selectedIndex <= 0} className={iconButtonClass} aria-label="Sposta blocco in alto"><ChevronUp size={17} /></button>
+            <button type="button" onClick={() => moveBlock(selectedIndex, 1)} disabled={selectedIndex === draft.blocks.length - 1} className={iconButtonClass} aria-label="Sposta blocco in basso"><ChevronDown size={17} /></button>
+            <button type="button" onClick={() => setMobilePanel("inspector")} className={iconButtonClass} aria-label="Altre opzioni blocco"><MoreHorizontal size={17} /></button>
+            <button type="button" onClick={deleteSelectedBlock} className={iconButtonClass} aria-label="Elimina blocco selezionato"><Trash2 size={16} /></button>
+          </div>}
+          <ArticlePreview
+            draft={draft}
+            readTime={readTime}
+            viewport={canvasOnly ? viewport : "desktop"}
+            selectedBlockId={canvasOnly ? "" : selectedId}
+            dragOverIndex={dragOverIndex}
+            readOnly={canvasOnly}
+            manuscript={!canvasOnly}
+            onSelectArticle={() => setSelectedId("article")}
+            onOpenArticleSettings={openArticleSettings}
+            onSelectBlock={selectBlock}
+            onUpdateArticle={setField}
+            onUpdateBlock={updateBlock}
+            onInsertBlock={addBlock}
+            onMoveBlock={moveBlock}
+            onDragStart={(index) => { setDragIndex(index); setDragOverIndex(index); }}
+            onDragOver={setDragOverIndex}
+            onDrop={dropBlock}
+            onDragEnd={() => { setDragIndex(null); setDragOverIndex(null); }}
+          />
+          {!canvasOnly && <div className="studio-page-end">Fine del manoscritto <span>·</span> Kroinos Studio</div>}
         </main>
 
-        {!canvasOnly && (
-          <aside className={`${mobilePanel === "inspector" ? "admin-drawer-right fixed inset-y-0 right-0 z-[130] block w-[min(380px,94vw)] pt-16" : "hidden"} min-h-0 overflow-y-auto border-l border-black/10 bg-white min-[1180px]:static min-[1180px]:block min-[1180px]:w-auto min-[1180px]:pt-0`}>
-            <div className="sticky top-0 z-10 flex min-h-12 items-center justify-between border-b border-black/8 bg-white px-4 min-[1180px]:hidden"><span className="text-[15px] font-semibold">Impostazioni</span><button onClick={closeMobilePanel} className={iconButtonClass} aria-label="Chiudi"><X size={18} /></button></div>
-            {selectedId === "article" ? <ArticleInspector draft={draft} setField={setField} fileInput={fileInput} onCover={handleCover} /> : <BlockInspector block={selectedBlock} index={selectedIndex} total={draft.blocks.length} onChange={(patch) => updateBlock(selectedId, patch)} onMove={moveBlock} onDelete={deleteSelectedBlock} onImage={handleBlockImage} />}
+        {!canvasOnly && mobilePanel === "inspector" && (
+          <aside className="studio-drawer studio-drawer-right admin-drawer-right" aria-label="Impostazioni">
+            <div className="studio-drawer-header"><div><p>DETTAGLI</p><h2>{selectedId === "article" ? "Articolo" : "Blocco"}</h2></div><button onClick={closeMobilePanel} className={iconButtonClass} aria-label="Chiudi impostazioni"><X size={18} /></button></div>
+            <div className="studio-drawer-content">
+              {selectedId === "article" ? <ArticleInspector draft={draft} setField={setField} fileInput={fileInput} onCover={handleCover} /> : <BlockInspector block={selectedBlock} index={selectedIndex} total={draft.blocks.length} onChange={(patch) => updateBlock(selectedId, patch)} onMove={moveBlock} onDelete={deleteSelectedBlock} onImage={handleBlockImage} />}
+            </div>
           </aside>
         )}
-
-        {mobilePanel && <button onClick={closeMobilePanel} className="fixed inset-0 z-[125] bg-black/30 min-[1180px]:hidden" aria-label="Chiudi pannello" />}
+        {mobilePanel && <button onClick={closeMobilePanel} className="studio-drawer-backdrop" aria-label="Chiudi pannello" />}
       </div>
+      <footer className="studio-footer">
+        <span><i className={localError ? "is-error" : ""} /> {canvasOnly ? "Anteprima non pubblicata" : localStatus}</span>
+        <span>{words} parole <b>·</b> {readTime} min di lettura</span>
+      </footer>
+
+      {confirmPublish && <div className="studio-confirm-backdrop" role="presentation" onClick={() => !saving && setConfirmPublish(false)}>
+        <section ref={confirmDialogRef} className="studio-confirm" role="dialog" aria-modal="true" aria-labelledby="publication-title" onClick={(event) => event.stopPropagation()}>
+          <div className="studio-confirm-mark"><Check size={24} /></div>
+          <p>ULTIMO PASSAGGIO</p>
+          <h2 id="publication-title">{originalSlug ? "Aggiornare l’articolo?" : "Pubblicare l’articolo?"}</h2>
+          <p className="studio-confirm-copy">Le modifiche a “{draft.title || "Nuovo articolo"}” saranno visibili sul sito pubblico. Salvare la bozza non pubblica nulla.</p>
+          <div className="studio-confirm-actions"><button type="button" onClick={() => setConfirmPublish(false)} disabled={saving} className="studio-secondary">Annulla</button><button type="button" onClick={saveArticle} disabled={saving || !storeStatus.ready} className="studio-publish">{saving ? "Salvataggio…" : originalSlug ? "Sì, aggiorna" : "Sì, pubblica"}</button></div>
+          {message?.type === "error" && <p className="studio-confirm-error" role="alert">{message.text}</p>}
+        </section>
+      </div>}
     </div>
   );
 }

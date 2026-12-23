@@ -7,6 +7,7 @@ import {
   Clock3,
   GripVertical,
   Image as ImageIcon,
+  Pencil,
   Minus,
   Plus,
   Quote,
@@ -39,6 +40,19 @@ function AutoTextarea({ value, onChange, onFocus, className, placeholder, label 
     element.style.height = "auto";
     element.style.height = `${Math.max(element.scrollHeight, 44)}px`;
   }, [value]);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || !window.ResizeObserver) return undefined;
+    let width = element.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (width === element.clientWidth) return;
+      width = element.clientWidth;
+      element.style.height = "auto";
+      element.style.height = `${Math.max(element.scrollHeight, 44)}px`;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <textarea
@@ -57,12 +71,12 @@ function AutoTextarea({ value, onChange, onFocus, className, placeholder, label 
 
 function InsertControl({ index, open, onOpen, onInsert }) {
   return (
-    <div className="group/insert relative z-20 flex h-7 items-center justify-center" data-insert-index={index}>
+    <div className="studio-insert-control group/insert relative z-20 flex h-7 items-center justify-center" data-insert-index={index}>
       <div className="absolute inset-x-0 h-px bg-white/0 transition-colors duration-150 group-hover/insert:bg-white/12 group-focus-within/insert:bg-white/12" />
       <button
         type="button"
         onClick={() => onOpen(open ? null : index)}
-        className={`relative grid h-9 w-9 place-items-center border border-white/15 bg-[#151515] text-white shadow-lg transition-[opacity,transform,background-color] duration-150 active:scale-[.98] ${open ? "opacity-100" : "opacity-45 hover:opacity-100 focus:opacity-100"}`}
+        className={`studio-insert-trigger relative grid h-9 w-9 place-items-center border border-white/15 bg-[#151515] text-white shadow-lg transition-[opacity,transform,background-color] duration-150 active:scale-[.98] ${open ? "opacity-100" : "opacity-45 hover:opacity-100 focus:opacity-100"}`}
         aria-label="Aggiungi un blocco qui"
         aria-expanded={open}
       >
@@ -70,7 +84,7 @@ function InsertControl({ index, open, onOpen, onInsert }) {
       </button>
 
       {open && (
-        <div className="absolute top-10 z-30 grid w-[min(440px,calc(100vw-3rem))] grid-cols-2 gap-1 border border-white/15 bg-[#151515] p-2 text-cream shadow-2xl sm:grid-cols-3">
+        <div className="studio-insert-menu absolute top-10 z-30 grid w-[min(440px,calc(100vw-3rem))] grid-cols-2 gap-1 border border-white/15 bg-[#151515] p-2 text-cream shadow-2xl sm:grid-cols-3">
           {insertOptions.map(({ type, label, icon: Icon }) => (
             <button
               key={type}
@@ -89,7 +103,7 @@ function InsertControl({ index, open, onOpen, onInsert }) {
 
 function BlockControls({ index, total, onMove, onDragStart, onDragEnd }) {
   return (
-    <div className="absolute -left-12 top-1 z-10 hidden flex-col overflow-hidden border border-white/15 bg-[#171717] text-white shadow-xl sm:flex">
+    <div className="studio-block-handle absolute -left-12 top-1 z-10 hidden flex-col overflow-hidden border border-white/15 bg-[#171717] text-white shadow-xl sm:flex">
       <span
         draggable
         onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", String(index)); onDragStart(index); }}
@@ -107,9 +121,10 @@ function BlockControls({ index, total, onMove, onDragStart, onDragEnd }) {
 
 function PreviewBlock({ block, index, total, selected, dragOver, readOnly, onSelect, onUpdate, onMove, onDragStart, onDragOver, onDrop, onDragEnd }) {
   const textClasses = `${alignmentClass(block.align)} ${block.bold ? "font-semibold" : ""} ${block.italic ? "italic" : ""}`;
-  const shared = `group/block relative rounded-sm outline-none ring-inset transition-[box-shadow,background-color,opacity] duration-150 ${readOnly ? "" : "cursor-text hover:ring-2 hover:ring-wine/35 focus:ring-2 focus:ring-wine/50"} ${selected ? "bg-white/[.025] ring-2 ring-wine" : "ring-wine/0"} ${dragOver && !readOnly ? "before:absolute before:-top-3 before:inset-x-0 before:h-0.5 before:bg-wine" : ""}`;
+  const shared = `studio-block group/block relative rounded-sm outline-none ring-inset transition-[box-shadow,background-color,opacity] duration-150 ${readOnly ? "" : "cursor-text hover:ring-2 hover:ring-wine/35 focus:ring-2 focus:ring-wine/50"} ${selected ? "bg-white/[.025] ring-2 ring-wine" : "ring-wine/0"} ${dragOver && !readOnly ? "before:absolute before:-top-3 before:inset-x-0 before:h-0.5 before:bg-wine" : ""}`;
 
   function selectOnKey(event) {
+    if (event.target !== event.currentTarget) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       onSelect();
@@ -141,7 +156,7 @@ function PreviewBlock({ block, index, total, selected, dragOver, readOnly, onSel
       <figure className={shared} tabIndex={readOnly ? undefined : 0} onClick={readOnly ? undefined : onSelect} onKeyDown={readOnly ? undefined : selectOnKey}>
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt="" className="aspect-[16/10] w-full object-cover" />
+          <img src={image} alt={block.alt || ""} className="aspect-[16/10] w-full object-cover" />
         ) : (
           <div className="grid aspect-[16/10] place-items-center border border-dashed border-white/20 bg-white/5 text-center text-[13px] text-white/62">
             <span><ImageIcon size={22} className="mx-auto mb-3" />Seleziona il blocco e scegli un’immagine</span>
@@ -174,6 +189,8 @@ function PreviewBlock({ block, index, total, selected, dragOver, readOnly, onSel
     <div
       className={`relative py-1 transition-opacity duration-150 ${selected ? "z-10" : ""}`}
       data-preview-index={index}
+      data-block-id={block.id}
+      data-block-type={block.type}
       onDragOver={(event) => { event.preventDefault(); onDragOver(index); }}
       onDrop={(event) => { event.preventDefault(); onDrop(index); }}
     >
@@ -200,15 +217,48 @@ export default function ArticlePreview({
   dragOverIndex,
   readOnly = false,
   selectedBlockId = "",
-  onSelectArticle = () => {}
+  onSelectArticle = () => {},
+  onOpenArticleSettings = () => {},
+  manuscript = false
 }) {
   const [insertAt, setInsertAt] = useState(null);
   const previewWidth = viewport === "mobile" ? "max-w-[390px]" : "max-w-[1240px]";
   const cover = draft.coverPreview || draft.image;
   const editingArticle = selectedBlockId === "article";
 
+  if (manuscript) return (
+    <div className="studio-paper-stage">
+      <article className="studio-paper">
+        <header className="studio-manuscript-header" data-manuscript-header>
+          <div className="studio-paper-kicker"><span>{draft.category || "Categoria"}</span><b>{draft.region || "Territorio"} · {readTime} min</b></div>
+          <AutoTextarea value={draft.title} onChange={(title) => onUpdateArticle("title", title)} onFocus={onSelectArticle} label="Titolo dell’articolo" placeholder="Titolo del nuovo articolo" className="studio-manuscript-title font-serif" />
+          <AutoTextarea value={draft.subtitle} onChange={(subtitle) => onUpdateArticle("subtitle", subtitle)} onFocus={onSelectArticle} label="Introduzione dell’articolo" placeholder="Scrivi una breve introduzione…" className="studio-manuscript-subtitle" />
+          <div className="studio-paper-byline"><span>{draft.author || "Autore"}</span><b>·</b><span>{draft.publishedAt ? new Date(draft.publishedAt + "T12:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" }) : "Data"}</span><button type="button" onClick={onOpenArticleSettings} title="Impostazioni articolo"><Pencil size={14} /> Dettagli</button></div>
+          <div className="studio-cover">
+            {cover ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={cover} alt={draft.imageAlt || ""} />
+            ) : <div className="studio-cover-empty"><ImageIcon size={28} strokeWidth={1.4} /><span>Aggiungi una copertina</span></div>}
+            <button type="button" onClick={onOpenArticleSettings} className="studio-cover-button"><ImageIcon size={16} />{cover ? "Modifica copertina" : "Scegli immagine"}</button>
+          </div>
+          <p className="studio-cover-caption">{draft.imageAlt || "Copertina dell’articolo"}</p>
+        </header>
+        <div className="studio-manuscript-body">
+          {draft.pullQuote && <blockquote className="studio-manuscript-quote">“{draft.pullQuote}”</blockquote>}
+          <InsertControl index={0} open={insertAt === 0} onOpen={setInsertAt} onInsert={onInsertBlock} />
+          {draft.blocks.map((block, index) => (
+            <div key={block.id}>
+              <PreviewBlock block={block} index={index} total={draft.blocks.length} selected={selectedBlockId === block.id} dragOver={dragOverIndex === index} readOnly={false} onSelect={() => onSelectBlock(block.id, index)} onUpdate={(patch) => onUpdateBlock(block.id, patch)} onMove={onMoveBlock} onDragStart={onDragStart} onDragOver={onDragOver} onDrop={onDrop} onDragEnd={onDragEnd} />
+              <InsertControl index={index + 1} open={insertAt === index + 1} onOpen={setInsertAt} onInsert={onInsertBlock} />
+            </div>
+          ))}
+        </div>
+      </article>
+    </div>
+  );
+
   return (
-    <div className="flex min-h-full justify-center bg-[#d8d3c9] p-3 sm:p-6 lg:p-8">
+    <div className={`studio-public-preview ${viewport === "mobile" ? "is-phone" : ""} flex min-h-full justify-center bg-[#d8d3c9] p-3 sm:p-6 lg:p-8`}>
       <div className={`w-full ${previewWidth} overflow-hidden bg-[#080808] shadow-[0_20px_70px_rgba(36,30,22,.22)] transition-[max-width] duration-300 ease-out`}>
         <header onClick={readOnly ? undefined : onSelectArticle} className={`group/header relative flex items-end overflow-hidden ring-inset transition-[box-shadow] duration-150 ${readOnly ? "" : "cursor-text hover:ring-2 hover:ring-wine/35"} ${editingArticle ? "ring-2 ring-wine" : ""} ${viewport === "mobile" ? "min-h-[480px]" : "min-h-[620px]"} p-6 sm:p-10 lg:p-14`}>
           {cover ? (
