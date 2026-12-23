@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
-import EditorialImage from "@/components/EditorialImage";
+import { getCellarBottle } from "@/lib/cellar-bottles";
 import TastingMeter from "@/components/TastingMeter";
 import { getArticles, getCellarAnalyses } from "@/lib/article-store";
 
@@ -69,16 +69,33 @@ export default async function CanteenPage() {
               <p className="text-[.7rem] font-semibold uppercase tracking-[.06em] text-wine">Archivio di cantina</p>
               <h2 className="mt-4 font-serif text-5xl leading-none md:text-7xl">Profili</h2>
             </div>
-            <p className="text-sm leading-7 text-cream/60">{cellarAnalyses.length} mappe sensoriali, tutte collegate alle storie da cui hanno origine.</p>
+            <p className="text-sm leading-7 text-cream/60">{cellarAnalyses.length} mappe sensoriali, tutte collegate alle storie da cui hanno origine. Le foto mostrano bottiglie esemplificative, non necessariamente i prodotti degustati o citati.</p>
           </header>
 
           {cellarAnalyses.length > 0 ? (
             <div className="border-t border-white/15">
-              {cellarAnalyses.map((analysis, index) => (
+              {cellarAnalyses.map((analysis, index) => {
+                const bottle = getCellarBottle(analysis);
+                return (
                 <article key={analysis.slug} className="cellar-profile-row grid gap-7 border-b border-white/15 py-8 md:grid-cols-[220px_1fr] lg:grid-cols-[220px_1fr_300px] lg:items-center">
-                  <Link href={analysis.articleUrl} className="relative aspect-[4/3] overflow-hidden bg-white/5" tabIndex={-1} aria-hidden="true">
-                    <EditorialImage src={analysis.image} alt="" sizes="220px" className="cellar-profile-image object-cover grayscale-[.45]" />
-                  </Link>
+                  <figure className="mx-auto w-full max-w-[220px] md:mx-0">
+                    {bottle ? (
+                      <>
+                        <Link href={analysis.articleUrl} className="relative block aspect-[3/4] overflow-hidden rounded-sm border border-white/10 bg-[#f0ece4]" aria-label={`Leggi l’articolo: ${analysis.context}`}>
+                          <Image src={bottle.image} alt={bottle.alt} fill sizes="220px" className="object-contain p-2" />
+                        </Link>
+                        <figcaption className="mt-3 text-[.68rem] leading-5 text-cream/60">
+                          <span className="block text-[.6rem] font-semibold uppercase tracking-wide text-cream/45">Bottiglia esemplificativa</span>
+                          <span className="block text-cream/75">{bottle.label}</span>
+                          <a href={bottle.source} target="_blank" rel="noreferrer" className="underline underline-offset-2">Foto: {bottle.credit}</a>
+                          {" · "}
+                          <a href={bottle.licenseUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">{bottle.license}</a>
+                        </figcaption>
+                      </>
+                    ) : (
+                      <div className="grid aspect-[3/4] place-items-center rounded-sm border border-white/10 bg-white/5 p-4 text-center text-xs text-cream/60">Fotografia della bottiglia in preparazione.</div>
+                    )}
+                  </figure>
 
                   <div>
                     <p className="text-[.68rem] font-semibold uppercase tracking-[.04em] text-cream/44">
@@ -105,7 +122,8 @@ export default async function CanteenPage() {
                     <TastingMeter notes={analysis.notes} />
                   </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="border-b border-white/15 py-20 text-center">
