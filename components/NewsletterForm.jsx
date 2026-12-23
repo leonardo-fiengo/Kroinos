@@ -1,19 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, Mail } from "lucide-react";
 import { useState } from "react";
 
-export default function NewsletterForm() {
+export default function NewsletterForm({ available = true }) {
   const [status, setStatus] = useState("idle");
   const [message, setMessage] = useState("");
+  const loading = status === "loading";
+  const disabled = !available || loading;
 
   const submit = async (event) => {
     event.preventDefault();
+    if (disabled) return;
+    const form = event.currentTarget;
     setStatus("loading");
     setMessage("");
-
-    const formData = new FormData(event.currentTarget);
+    const formData = new FormData(form);
 
     try {
       const response = await fetch("/api/newsletter", {
@@ -27,64 +30,71 @@ export default function NewsletterForm() {
       });
 
       const result = await response.json();
-      if (!response.ok) throw new Error(result.message || "Iscrizione non riuscita.");
+      if (!response.ok) throw new Error(result.error || result.message || "Iscrizione non riuscita.");
 
       setStatus("success");
-      setMessage("Iscrizione completata. Controlla la tua casella di posta.");
-      event.currentTarget.reset();
+      setMessage(result.confirmationRequired === true
+        ? "Controlla la tua casella di posta e conferma l’iscrizione."
+        : "Richiesta ricevuta.");
+      form.reset();
     } catch (error) {
       setStatus("error");
-      setMessage(error.message);
+      setMessage(error instanceof Error && error.message !== "Failed to fetch" ? error.message : "Non siamo riusciti a inviare la richiesta. Riprova tra poco.");
     }
   };
 
   return (
-    <form onSubmit={submit} className="mt-9 text-left">
-      <label htmlFor="newsletter-email" className="block text-[.7rem] font-semibold uppercase tracking-[.05em] text-charcoal/58">
-        Il tuo indirizzo email
-      </label>
-      <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto]">
-        <input
-          id="newsletter-email"
-          name="email"
-          required
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-          placeholder="tu@cantina.it"
-          disabled={status === "loading"}
-          className="min-h-14 w-full border border-charcoal/25 bg-transparent px-5 text-charcoal outline-none transition-colors placeholder:text-charcoal/42 focus:border-wine disabled:opacity-60"
-        />
+    <form onSubmit={submit} className="relative mt-5 min-w-0 text-left" aria-busy={loading}>
+      <label htmlFor="newsletter-email" className="block text-xs font-medium text-charcoal/80">Il tuo indirizzo email</label>
+      <div className="mt-2 flex min-w-0 flex-col gap-2 sm:flex-row md:flex-col lg:flex-row">
+        <div className="relative min-w-0 flex-1">
+          <Mail size={18} strokeWidth={1.6} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-charcoal/45" />
+          <input
+            id="newsletter-email"
+            name="email"
+            required
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            maxLength={254}
+            placeholder="nome@esempio.it"
+            disabled={disabled}
+            aria-describedby="newsletter-status"
+            className="min-h-[54px] w-full min-w-0 rounded-lg border border-[#d1c5ba] bg-[#fbf8f2] pl-11 pr-4 text-sm text-charcoal shadow-sm transition-colors placeholder:text-charcoal/45 focus:border-wine disabled:opacity-65"
+          />
+        </div>
         <button
           type="submit"
-          disabled={status === "loading"}
-          className="newsletter-submit inline-flex min-h-14 items-center justify-center gap-5 border border-charcoal bg-charcoal px-6 text-xs font-semibold uppercase text-cream disabled:cursor-wait disabled:opacity-70"
+          disabled={disabled}
+          className="inline-flex min-h-[54px] shrink-0 items-center justify-center gap-3 rounded-lg bg-burgundy px-5 text-sm font-medium text-cream transition-colors hover:bg-wine disabled:cursor-not-allowed disabled:opacity-55"
         >
-          {status === "loading" ? "Invio…" : "Iscriviti"}
-          <ArrowRight size={16} aria-hidden="true" />
+          {loading ? "Invio…" : "Iscriviti"}
+          <ArrowRight size={17} aria-hidden="true" />
         </button>
       </div>
 
-      <div className="absolute -left-[9999px]" aria-hidden="true">
+      <div className="pointer-events-none absolute left-0 top-0 h-px w-px overflow-hidden opacity-0" aria-hidden="true">
         <label htmlFor="newsletter-company">Azienda</label>
         <input id="newsletter-company" name="company" tabIndex={-1} autoComplete="off" />
       </div>
 
-      <label className="mt-5 flex items-start gap-3 text-sm leading-6 text-charcoal/64">
-        <input name="consent" required type="checkbox" className="mt-1 h-4 w-4 accent-wine" />
+      <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-xs leading-[1.65] text-charcoal/70">
+        <input name="consent" required type="checkbox" disabled={disabled} className="mt-0.5 h-[17px] w-[17px] shrink-0 accent-burgundy disabled:cursor-not-allowed" />
         <span>
           Accetto di ricevere le lettere di Kroinos e ho letto l’{" "}
-          <Link href="/privacy" className="text-charcoal underline decoration-wine underline-offset-4">informativa privacy</Link>.
+          <Link href="/privacy" className="font-medium text-burgundy underline decoration-burgundy/50 underline-offset-2">informativa privacy</Link>.
         </span>
       </label>
 
-      <div aria-live="polite" className="mt-4 min-h-7">
-        {message && (
-          <p className={`flex items-center gap-2 text-sm ${status === "success" ? "text-charcoal" : "text-wine"}`}>
-            {status === "success" && <Check size={16} aria-hidden="true" />}
+      <div id="newsletter-status" aria-live="polite" className="mt-3 min-h-5">
+        {!available ? (
+          <p className="flex items-center gap-2 text-xs font-medium leading-5 text-burgundy"><span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-burgundy" />Le iscrizioni sono in preparazione. Torna presto.</p>
+        ) : message ? (
+          <p className={`flex items-start gap-2 text-xs leading-5 ${status === "success" ? "text-charcoal/80" : "text-burgundy"}`}>
+            {status === "success" && <Check size={16} className="mt-0.5 shrink-0" aria-hidden="true" />}
             {message}
           </p>
-        )}
+        ) : null}
       </div>
     </form>
   );

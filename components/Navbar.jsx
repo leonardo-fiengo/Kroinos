@@ -60,7 +60,7 @@ export default function Navbar() {
   if (pathname === "/article") return null;
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-charcoal/92 backdrop-blur-xl">
+    <header className={`fixed inset-x-0 top-0 z-50 border-b border-white/10 backdrop-blur-xl ${pathname === "/newsletter" ? "bg-charcoal/[.96]" : "bg-charcoal/92"}`}>
       <nav className="editorial-shell grid h-20 grid-cols-[1fr_auto_1fr] items-center" aria-label="Navigazione principale">
         <div className="hidden items-center gap-7 lg:flex">
           {primaryLinks.map(([label, href]) => (

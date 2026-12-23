@@ -42,9 +42,13 @@ export const metadata = {
     images: ["/images/grandi-langhe.png"]
   },
   icons: {
-    icon: "/Favicon.png",
-    shortcut: "/Favicon.png",
-    apple: "/Favicon.png"
+    icon: [
+      { url: "/favicon-v2-16.png", sizes: "16x16", type: "image/png" },
+      { url: "/favicon-v2-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-v2.svg", type: "image/svg+xml", sizes: "any" }
+    ],
+    shortcut: "/favicon-v2-32.png",
+    apple: { url: "/favicon-v2-180.png", sizes: "180x180", type: "image/png" }
   }
 };
 

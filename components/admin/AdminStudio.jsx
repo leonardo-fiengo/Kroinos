@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, BarChart3, ChevronRight, LayoutGrid, Library, List, LogOut, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowUpRight, BarChart3, ChevronRight, LayoutGrid, Library, List, LogOut, Mail, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CanvasArticleEditor from "@/components/admin/CanvasArticleEditor";
 import AdminAnalytics from "@/components/admin/AdminAnalytics";
+import AdminNewsletter from "@/components/admin/AdminNewsletter";
 import styles from "./AdminStudio.module.css";
 
 function readLocalDraft(slug) {
@@ -213,13 +214,14 @@ export default function AdminStudio({ initialArticles, storeStatus }) {
         <nav className={styles.nav} aria-label="Redazione">
           <button type="button" onClick={() => setView("library")} aria-current={view === "library" ? "page" : undefined}><Library size={17}/> Articoli</button>
           <button type="button" onClick={() => showAnalytics()} aria-current={view === "analytics" ? "page" : undefined}><BarChart3 size={17}/> Analytics</button>
+          <button type="button" onClick={() => setView("newsletter")} aria-current={view === "newsletter" ? "page" : undefined}><Mail size={17}/> Lettere</button>
           <Link href="/" target="_blank" rel="noreferrer" className={styles.siteLink}><ArrowUpRight size={17}/> <span>Vai al sito</span></Link>
         </nav>
         <div className={styles.account}><span>Area redazione</span><button type="button" onClick={logout} aria-label="Esci"><LogOut size={15}/><span>Esci</span></button></div>
       </header>
       <div className={styles.scroll}>
         {view === "library" ? <ArticleLibrary articles={articles} drafts={drafts} storeStatus={storeStatus} onCreate={createArticle} onEdit={editArticle} onDelete={setDeleteTarget} onAnalytics={showAnalytics}/> :
-          <AdminAnalytics articles={articles} slug={analyticsSlug} onSelect={setAnalyticsSlug} days={analyticsDays} onDays={setAnalyticsDays}/>}
+          view === "analytics" ? <AdminAnalytics articles={articles} slug={analyticsSlug} onSelect={setAnalyticsSlug} days={analyticsDays} onDays={setAnalyticsDays}/> : <AdminNewsletter/>}
       </div>
       <DeleteDialog article={deleteTarget} busy={deleting} error={deleteError} onCancel={() => { setDeleteTarget(null); setDeleteError(""); }} onConfirm={deleteArticle}/>
     </main>

@@ -24,7 +24,8 @@ export default function PrivacyPage() {
             <p className="text-[.68rem] font-semibold text-wine">01</p>
             <h2 className="mt-2 font-serif text-3xl text-charcoal">Newsletter</h2>
             <p className="mt-3">
-              Quando ti iscrivi raccogliamo il tuo indirizzo email e la data del consenso esclusivamente per inviarti le lettere di Kroinos.
+              Quando richiedi l’iscrizione, usiamo il tuo indirizzo email per gestire il consenso e inviarti le lettere di Kroinos.
+              Se è attivo il servizio Brevo, ricevi prima una richiesta di conferma: l’iscrizione alla lista avviene solo dopo la conferma.
               Non vendiamo né cediamo l’indirizzo per finalità commerciali di terzi.
             </p>
           </section>
@@ -33,8 +34,14 @@ export default function PrivacyPage() {
             <p className="text-[.68rem] font-semibold text-wine">02</p>
             <h2 className="mt-2 font-serif text-3xl text-charcoal">Conservazione e fornitori</h2>
             <p className="mt-3">
-              L’indirizzo viene trasmesso al servizio newsletter configurato dal titolare e conservato finché resti iscritto.
-              Ogni comunicazione deve includere un collegamento per annullare l’iscrizione.
+              Quando le iscrizioni sono attive, l’indirizzo viene trasmesso al servizio newsletter configurato dal titolare.
+              Il servizio può conservare le informazioni necessarie per gestire il consenso, gli annullamenti e impedire nuovi invii indesiderati.
+              Ogni lettera contiene un collegamento per annullare l’iscrizione.
+            </p>
+            <p className="mt-3">
+              In modalità Brevo, conserviamo anche un’impronta crittografica temporanea dell’indirizzo per circa 15 minuti e un contatore orario
+              per limitare richieste ripetute. Kroinos non inserisce pixel di tracciamento propri nelle lettere; il fornitore può elaborare dati tecnici e statistiche di invio.
+              Le impostazioni del fornitore devono essere verificate prima di attivare il servizio.
             </p>
           </section>
 
