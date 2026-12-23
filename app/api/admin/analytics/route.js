@@ -9,7 +9,7 @@ function reply(body, status = 200) {
 }
 
 export async function GET(request) {
-  if (!hasAdminSession()) return reply({ error: "La sessione è scaduta. Accedi di nuovo." }, 401);
+  if (!(await hasAdminSession())) return reply({ error: "La sessione è scaduta. Accedi di nuovo." }, 401);
   const query = new URL(request.url).searchParams;
   if ([...query.keys()].some((key) => key !== "days") || query.getAll("days").length > 1) {
     return reply({ error: "Intervallo non valido." }, 400);

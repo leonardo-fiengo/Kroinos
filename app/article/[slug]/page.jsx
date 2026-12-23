@@ -30,8 +30,9 @@ function textAlignment(node) {
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }) {
+  const { slug } = await params;
   const articles = await getArticles();
-  const article = articles.find((item) => item.slug === params.slug);
+  const article = articles.find((item) => item.slug === slug);
   if (!article) return {};
 
   return {
@@ -58,8 +59,9 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function ArticleDetailPage({ params }) {
+  const { slug } = await params;
   const articles = await getArticles();
-  const article = articles.find((item) => item.slug === params.slug);
+  const article = articles.find((item) => item.slug === slug);
   if (!article) notFound();
 
   const nodes = getArticleNodes(article);

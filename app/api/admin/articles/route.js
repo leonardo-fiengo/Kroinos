@@ -18,7 +18,7 @@ function sameOrigin(request) {
 }
 
 export async function POST(request) {
-  if (!hasAdminSession()) {
+  if (!(await hasAdminSession())) {
     return Response.json({ error: "La sessione è scaduta. Accedi di nuovo." }, { status: 401 });
   }
 

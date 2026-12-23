@@ -74,6 +74,6 @@ export async function POST(request) {
   }
 
   attempts.delete(identifier);
-  createAdminSession();
+  await createAdminSession();
   return Response.json({ ok: true });
 }

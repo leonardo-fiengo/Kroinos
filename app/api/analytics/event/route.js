@@ -11,7 +11,7 @@ function status(code) {
 
 export async function POST(request) {
   if (!sameOriginAnalyticsRequest(request)) return status(403);
-  if (!analyticsEnabled() || hasTrackingOptOut(request.headers) || hasAdminSession()) return status(204);
+  if (!analyticsEnabled() || hasTrackingOptOut(request.headers) || (await hasAdminSession())) return status(204);
   if (!/^application\/json(?:\s*;\s*charset\s*=\s*utf-8)?$/i.test(request.headers.get("content-type") || "")) return status(415);
   if (!allowAnalyticsRequest()) return status(429);
 

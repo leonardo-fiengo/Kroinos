@@ -140,7 +140,7 @@ def next_server(redis, directory, enabled=True):
     log = Path(directory) / ("next-enabled.log" if enabled else "next-disabled.log")
     with log.open("w") as stream:
         process = subprocess.Popen(
-            ["node", "node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", str(port)],
+            ["node", "node_modules/next/dist/bin/next", "dev", "--webpack", "--hostname", "127.0.0.1", "--port", str(port)],
             cwd=ROOT, env=environment, stdout=stream, stderr=subprocess.STDOUT,
         )
         try:

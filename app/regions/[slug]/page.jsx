@@ -14,8 +14,9 @@ export function generateStaticParams() {
   return regions.map((region) => ({ slug: region.id }));
 }
 
-export function generateMetadata({ params }) {
-  const region = regions.find((item) => item.id === params.slug);
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  const region = regions.find((item) => item.id === slug);
   if (!region) return {};
 
   return {
@@ -31,7 +32,8 @@ export function generateMetadata({ params }) {
 }
 
 export default async function RegionDetailPage({ params }) {
-  const region = regions.find((item) => item.id === params.slug);
+  const { slug } = await params;
+  const region = regions.find((item) => item.id === slug);
   if (!region) notFound();
 
   const articles = await getArticles();

@@ -19,7 +19,9 @@ Drag a block by its handle to reorder it, or use the visible move buttons on tou
 
 ## Production publishing
 
-Serverless deployments such as Vercel cannot persist local file writes. Add these environment variables to the deployment:
+Set both admin secrets on the hosting provider (not in Git). Production requires a separate session secret of at least 32 characters; without both values the studio remains locked. The signed session expires after 12 hours. Existing sessions from older versions must sign in again.
+
+Serverless and ephemeral deployments such as Vercel and Render cannot persist local file writes. Both hosts block publication until the GitHub store is configured. Add these environment variables to the deployment:
 
 ```env
 KROINOS_GITHUB_TOKEN=github_pat_...

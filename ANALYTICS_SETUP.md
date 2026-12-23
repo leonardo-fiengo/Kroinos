@@ -20,7 +20,7 @@ predefinita**. Niente numeri dimostrativi, niente ricostruzioni storiche.
    In alternativa la coppia `KV_REST_API_URL` / `KV_REST_API_TOKEN` va bene se
    punta a un endpoint Upstash; non si combinano coppie diverse.
 3. Ridistribuisci il sito. Le pagine statiche legano l'attivazione al build, le
-   API la verificano anche a runtime. Le distribuzioni Vercel Preview e Development
+   API la verificano anche a runtime. Le distribuzioni Vercel Preview e Development e le anteprime PR di Render
    restano escluse. Verifica in una sessione anonima separata dall'admin che una
    pagina pubblica aumenti il contatore.
 4. Accedi alla redazione e apri le statistiche. Se manca la configurazione le

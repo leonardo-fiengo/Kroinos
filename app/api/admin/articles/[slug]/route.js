@@ -17,8 +17,8 @@ function sameOrigin(request) {
   }
 }
 
-function authorize(request) {
-  if (!hasAdminSession()) {
+async function authorize(request) {
+  if (!(await hasAdminSession())) {
     return Response.json({ error: "La sessione è scaduta. Accedi di nuovo." }, { status: 401 });
   }
   if (!sameOrigin(request)) {
@@ -52,7 +52,7 @@ function articleResponse(article) {
 }
 
 export async function PUT(request, { params }) {
-  const unauthorized = authorize(request);
+  const unauthorized = await authorize(request);
   if (unauthorized) return unauthorized;
 
   const maxPayloadSize = 12 * 1024 * 1024;
@@ -73,8 +73,8 @@ export async function PUT(request, { params }) {
       return Response.json({ error: "I dati dell’articolo non sono validi." }, { status: 400 });
     }
 
-    const article = await updateArticle(params.slug, payload);
-    refreshPublicPages(params.slug, article.slug);
+    const article = await updateArticle((await params).slug, payload);
+    refreshPublicPages((await params).slug, article.slug);
     return Response.json({ ok: true, article: articleResponse(article) });
   } catch (error) {
     if (error instanceof ArticleStoreError) {
@@ -86,12 +86,12 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  const unauthorized = authorize(request);
+  const unauthorized = await authorize(request);
   if (unauthorized) return unauthorized;
 
   try {
-    const article = await deleteArticle(params.slug);
-    refreshPublicPages(params.slug);
+    const article = await deleteArticle((await params).slug);
+    refreshPublicPages((await params).slug);
     return Response.json({ ok: true, article: articleResponse(article) });
   } catch (error) {
     if (error instanceof ArticleStoreError) {

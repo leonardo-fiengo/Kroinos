@@ -18,7 +18,7 @@ export const metadata = {
 };
 
 export default async function AdminPage() {
-  if (!hasAdminSession()) {
+  if (!(await hasAdminSession())) {
     return <AdminLogin configured={isAdminConfigured()} />;
   }
 
