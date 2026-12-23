@@ -8,6 +8,8 @@ import NewsletterCta from "@/components/NewsletterCta";
 import ShareButton from "@/components/ShareButton";
 import TastingMeter from "@/components/TastingMeter";
 import WineProgressBar from "@/components/WineProgressBar";
+import PublicAnalytics from "@/components/PublicAnalytics";
+import { analyticsEnabled } from "@/lib/analytics";
 import { getArticleNodes } from "@/lib/article-content";
 import { getArticles } from "@/lib/article-store";
 import { absoluteUrl, siteConfig } from "@/lib/site";
@@ -85,6 +87,7 @@ export default async function ArticleDetailPage({ params }) {
   return (
     <AnimatedPageWrapper>
       <WineProgressBar />
+      {analyticsEnabled() && <PublicAnalytics path={`/article/${article.slug}`} article />}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replaceAll("<", "\\u003c") }} />
 
       <article className="pb-20">
@@ -120,7 +123,7 @@ export default async function ArticleDetailPage({ params }) {
               </blockquote>
             )}
 
-            <div className="space-y-7">
+            <div className="space-y-7" data-kroinos-article-body>
               {nodes.length > 0 ? nodes.map((node, index) => {
                 if (node.type === "heading") {
                   const Heading = node.level === 3 ? "h3" : "h2";

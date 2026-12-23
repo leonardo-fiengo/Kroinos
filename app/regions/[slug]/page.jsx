@@ -3,6 +3,8 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import EditorialImage from "@/components/EditorialImage";
 import HomeRegionIndex from "@/components/HomeRegionIndex";
+import PublicAnalytics from "@/components/PublicAnalytics";
+import { analyticsEnabled } from "@/lib/analytics";
 import { getArticles } from "@/lib/article-store";
 import { regions } from "@/lib/data";
 
@@ -38,6 +40,7 @@ export default async function RegionDetailPage({ params }) {
 
   return (
     <main>
+      {analyticsEnabled() && <PublicAnalytics path={`/regions/${region.id}`} />}
       <header className="technical-grid border-b border-white/10 bg-charcoal px-4 pb-16 pt-32 text-cream md:pb-20 md:pt-40">
         <div className="editorial-shell public-reveal grid gap-10 lg:grid-cols-[.78fr_1.22fr] lg:items-end">
           <div>

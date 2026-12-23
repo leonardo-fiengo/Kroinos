@@ -17,7 +17,7 @@ export default function PrivacyPage() {
         </Link>
         <p className="mt-12 text-[.7rem] font-semibold uppercase tracking-[.06em] text-wine">Informativa / Dati personali</p>
         <h1 className="mt-6 font-serif text-7xl leading-none text-charcoal md:text-8xl">Privacy</h1>
-        <p className="mt-7 max-w-xl text-lg leading-8 text-charcoal/64">Le informazioni essenziali su cosa viene raccolto quando ti iscrivi alle lettere di Kroinos.</p>
+        <p className="mt-7 max-w-xl text-lg leading-8 text-charcoal/64">Le informazioni essenziali sulla newsletter e sulle eventuali statistiche di lettura di Kroinos.</p>
 
         <div className="mt-12 space-y-10 border-t border-charcoal/20 pt-10 text-base leading-8 text-charcoal/70">
           <section>
@@ -40,6 +40,18 @@ export default function PrivacyPage() {
 
           <section className="border-t border-charcoal/15 pt-9">
             <p className="text-[.68rem] font-semibold text-wine">03</p>
+            <h2 className="mt-2 font-serif text-3xl text-charcoal">Statistiche del sito</h2>
+            <p className="mt-3">
+              Se abilitate, le statistiche contano le visualizzazioni delle pagine pubbliche e il raggiungimento indicativo di metà del testo
+              degli articoli. Lo strumento non crea cookie o identificativi dei lettori, né conserva indirizzi IP, provenienza, parametri
+              dell’URL o dati del dispositivo. Invia esclusivamente l’evento e il percorso della pagina a Kroinos, che aggiorna contatori
+              aggregati giornalieri. I contatori vengono conservati per circa 100 giorni presso il servizio di archiviazione configurato.
+              Le preferenze Do Not Track e Global Privacy Control disattivano questa raccolta.
+            </p>
+          </section>
+
+          <section className="border-t border-charcoal/15 pt-9">
+            <p className="text-[.68rem] font-semibold text-wine">04</p>
             <h2 className="mt-2 font-serif text-3xl text-charcoal">I tuoi diritti</h2>
             <p className="mt-3">
               Puoi chiedere accesso, rettifica o cancellazione dei dati scrivendo a{" "}
@@ -51,7 +63,7 @@ export default function PrivacyPage() {
 
           <p className="border-t border-charcoal/20 pt-8 text-sm text-charcoal/52">
             Questa informativa descrive le funzioni presenti nel sito. Prima della pubblicazione, verifica indirizzo di contatto,
-            fornitore newsletter e requisiti legali applicabili.
+            fornitori di newsletter e statistiche, configurazione dei log del servizio web e requisiti legali applicabili.
           </p>
         </div>
       </article>

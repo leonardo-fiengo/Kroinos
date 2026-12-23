@@ -1,87 +1,149 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, FilePlus2, Library, LogOut, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ArrowUpRight, BarChart3, ChevronRight, LayoutGrid, Library, List, LogOut, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import CanvasArticleEditor from "@/components/admin/CanvasArticleEditor";
+import AdminAnalytics from "@/components/admin/AdminAnalytics";
+import styles from "./AdminStudio.module.css";
 
-function ArticleLibrary({ articles, storeStatus, onCreate, onEdit, onDelete }) {
-  const [query, setQuery] = useState("");
-  const filtered = articles.filter((article) => [article.title, article.category, article.region, article.author]
-    .join(" ")
-    .toLocaleLowerCase("it")
-    .includes(query.toLocaleLowerCase("it")));
+function readLocalDraft(slug) {
+  try {
+    const raw = window.localStorage.getItem(`kroinos-article-draft-${slug}`);
+    const draft = raw && JSON.parse(raw);
+    if (!draft || typeof draft !== "object" || !Array.isArray(draft.blocks)) return null;
+    return {
+      title: typeof draft.title === "string" ? draft.title : "",
+      category: typeof draft.category === "string" ? draft.category : "",
+      region: typeof draft.region === "string" ? draft.region : "",
+      author: typeof draft.author === "string" ? draft.author : "",
+      publishedAt: typeof draft.publishedAt === "string" ? draft.publishedAt : "",
+      image: typeof draft.coverImageData === "string" && draft.coverImageData.startsWith("data:image/") ? draft.coverImageData : typeof draft.image === "string" ? draft.image : ""
+    };
+  } catch {
+    return null;
+  }
+}
+
+function LibraryCard({ article, layout, onCreate, onEdit, onDelete, onAnalytics }) {
+  const menuRef = useRef(null);
+  const closeMenu = () => { if (menuRef.current) menuRef.current.open = false; };
+  useEffect(() => {
+    function closeOutside(event) { if (!menuRef.current?.contains(event.target)) closeMenu(); }
+    function closeOnEscape(event) { if (event.key === "Escape") closeMenu(); }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => { document.removeEventListener("pointerdown", closeOutside); document.removeEventListener("keydown", closeOnEscape); };
+  }, []);
+  const localOnly = article.localOnly;
+  const title = article.title || "Articolo senza titolo";
+  const edit = () => localOnly ? onCreate() : onEdit(article.original || article);
 
   return (
-    <div className="h-full overflow-y-auto bg-[#ebe7de] p-4 sm:p-8 lg:p-12">
-      <div className="mx-auto max-w-6xl">
-        <div className="flex flex-col gap-6 border-b border-[#171614]/12 pb-8 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-[13px] font-semibold text-wine">Studio editoriale</p>
-            <h1 className="mt-3 font-serif text-6xl leading-none">Articoli</h1>
-            <p className="mt-4 text-[15px] text-[#171614]/65">Crea, modifica o elimina una storia.</p>
-          </div>
-          <button onClick={onCreate} className="flex min-h-14 items-center justify-between gap-10 bg-wine px-6 text-[14px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#7f0f20] active:scale-[.98]">
-            Nuovo articolo <Plus size={18} />
-          </button>
-        </div>
-
-        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <label className="flex min-h-12 w-full max-w-md items-center border border-[#171614]/14 bg-white px-4 focus-within:border-wine">
-            <Search size={17} className="mr-3 text-[#171614]/35" />
-            <span className="sr-only">Cerca articoli</span>
-            <input value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none" placeholder="Cerca per titolo, categoria o autore…" />
-          </label>
-          <p className="text-[13px] text-[#171614]/62">{filtered.length} {filtered.length === 1 ? "articolo" : "articoli"} · {storeStatus.mode === "github" ? "GitHub collegato" : "Archivio locale"}</p>
-        </div>
-
-        <div className="mt-5 overflow-hidden border border-[#171614]/12 bg-white">
-          {filtered.length > 0 ? filtered.map((article) => (
-            <article key={article.slug} className="grid gap-4 border-b border-[#171614]/10 p-4 last:border-b-0 sm:grid-cols-[96px_minmax(0,1fr)_auto] sm:items-center sm:p-5">
-              <div className="relative hidden aspect-[4/3] overflow-hidden bg-[#171614]/5 sm:block">
-                {article.image && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={article.image} alt="" className="absolute inset-0 h-full w-full object-cover grayscale-[.35]" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-wine">{article.category} / {article.date}</p>
-                <h2 className="mt-2 font-serif text-2xl leading-tight sm:text-3xl">{article.title}</h2>
-                <p className="mt-2 truncate text-[13px] text-[#171614]/58">/article/{article.slug}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                <Link href={`/article/${article.slug}`} target="_blank" className="flex min-h-11 items-center gap-2 border border-[#171614]/14 px-3 text-[13px] text-[#171614]/70 hover:border-wine hover:text-wine" aria-label={`Apri ${article.title}`}><ArrowUpRight size={16} /> Apri</Link>
-                <button onClick={() => onEdit(article)} className="flex min-h-11 items-center gap-2 border border-[#171614]/14 px-4 text-[13px] font-semibold hover:border-wine hover:text-wine"><Pencil size={15} /> Modifica</button>
-                <button onClick={() => onDelete(article)} className="flex min-h-11 items-center gap-2 border border-[#171614]/14 px-3 text-[13px] text-red-700 hover:border-red-700" aria-label={`Elimina ${article.title}`}><Trash2 size={15} /> Elimina</button>
-              </div>
-            </article>
-          )) : (
-            <div className="p-12 text-center">
-              <p className="font-serif text-3xl">{query ? "Nessun articolo trovato" : "Inizia dal primo articolo"}</p>
-              <p className="mt-3 text-[14px] text-[#171614]/62">{query ? "Prova a cambiare la ricerca." : "Crea una storia e guardala nell’anteprima prima di pubblicarla."}</p>
-              {!query && <button onClick={onCreate} className="mt-6 inline-flex min-h-12 items-center gap-2 bg-wine px-5 text-[14px] font-semibold text-white hover:bg-[#7f0f20]"><Plus size={17} /> Crea il primo articolo</button>}
-            </div>
-          )}
-        </div>
-
-        {!storeStatus.ready && <p className="mt-5 border-l-2 border-amber-600 bg-amber-50 p-4 text-sm text-amber-950">Configura l’archivio GitHub prima di pubblicare dal sito online.</p>}
+    <article className={`${styles.card} ${layout === "list" ? styles.rowCard : ""}`}>
+      <div className={styles.cardImage}>
+        {article.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={article.image} alt="" loading="lazy" />
+        ) : <div className={styles.noImage}><Library size={26} strokeWidth={1.3} /></div>}
+        <span className={styles.categoryBadge}>{article.category || "Senza categoria"}</span>
       </div>
-    </div>
+      {!localOnly && <details ref={menuRef} className={styles.cardMenu}>
+        <summary aria-label={`Azioni per ${title}`} title="Altre azioni"><MoreHorizontal size={20} /></summary>
+        <div className={styles.menuPopup}>
+          <Link href={`/article/${article.slug}`} target="_blank" rel="noreferrer" onClick={closeMenu}><ArrowUpRight size={16}/> Apri sul sito</Link>
+          <button type="button" onClick={() => { closeMenu(); onAnalytics(article.slug); }}><BarChart3 size={16}/> Metriche articolo</button>
+          <button type="button" className={styles.dangerAction} onClick={() => { closeMenu(); onDelete(article.original || article); }} aria-label={`Elimina ${title}`}><Trash2 size={16}/> Elimina</button>
+        </div>
+      </details>}
+      <div className={styles.cardContent}>
+        <div className={styles.cardMeta}>{article.region || "Territorio"}<span>·</span>{article.date || (article.publishedAt ? new Date(article.publishedAt + "T12:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" }) : "Da pubblicare")}</div>
+        <h2>{title}</h2>
+      </div>
+      <div className={styles.cardFooter}>
+        <span className={`${styles.cardStatus} ${article.localDraft ? styles.draftStatus : ""}`} title={article.localDraft ? "Bozza privata salvata in questo browser, non pubblicata" : "Articolo pubblicato"}><i />{localOnly ? "Bozza locale" : article.localDraft ? "Modifiche locali" : "Pubblicato"}</span>
+        <div className={styles.cardActions}>
+          {!localOnly && <button type="button" onClick={() => onAnalytics(article.slug)} aria-label={`Metriche di ${title}`} title="Metriche"><BarChart3 size={17} /></button>}
+          <button type="button" onClick={edit} className={styles.editAction}>{article.localDraft ? "Riprendi" : "Modifica"}<ChevronRight size={15}/></button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ArticleLibrary({ articles, drafts, storeStatus, onCreate, onEdit, onDelete, onAnalytics }) {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const [status, setStatus] = useState("all");
+  const [sort, setSort] = useState("recent");
+  const [layout, setLayout] = useState("grid");
+  const searchRef = useRef(null);
+  useEffect(() => {
+    function shortcut(event) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); searchRef.current?.focus(); }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
+
+  const entries = useMemo(() => {
+    const list = articles.map((article) => ({...article, original: article, localDraft: Boolean(drafts[article.slug])}));
+    if (drafts.new && !articles.some((item) => item.slug === "new")) list.unshift({...drafts.new, slug: "__local-new__", localOnly: true, localDraft: true});
+    return list;
+  }, [articles, drafts]);
+  const categories = [...new Set(entries.map((article) => status === "drafts" && !article.localOnly ? drafts[article.slug]?.category : article.category).filter(Boolean))].sort((a,b) => a.localeCompare(b, "it"));
+  const countDrafts = entries.filter((entry) => entry.localDraft).length;
+  const filtered = entries.filter((entry) => {
+    const item = status === "drafts" && !entry.localOnly && drafts[entry.slug] ? {...entry, ...drafts[entry.slug]} : entry;
+    return (status === "all" || (status === "drafts" ? entry.localDraft : !entry.localOnly))
+      && (!category || item.category === category)
+      && [item.title,item.category,item.region,item.author].join(" ").toLocaleLowerCase("it").includes(query.trim().toLocaleLowerCase("it"));
+  }).map((entry) => status === "drafts" && !entry.localOnly && drafts[entry.slug] ? {...entry, ...drafts[entry.slug], date: ""} : entry)
+    .sort((a,b) => {
+      if (a.localOnly !== b.localOnly && sort === "recent") return a.localOnly ? -1 : b.localOnly ? 1 : 0;
+      if (sort === "title") return (a.title || "").localeCompare(b.title || "", "it");
+      return sort === "oldest" ? String(a.publishedAt || "").localeCompare(String(b.publishedAt || "")) : String(b.publishedAt || "").localeCompare(String(a.publishedAt || ""));
+    });
+
+  return (
+    <section className={styles.workspace}>
+      <div className={styles.hero}>
+        <div><p className={styles.eyebrow}>Workspace / Redazione</p><h1>La tua redazione.</h1><p>Scrivi, organizza e pubblica le storie di Kroinos.</p></div>
+        <button type="button" onClick={onCreate} className={styles.primary}><Plus size={19}/>{drafts.new ? "Riprendi bozza" : "Nuovo articolo"}</button>
+      </div>
+      {!storeStatus.ready && <div className={styles.warning} role="status">Configura l’archivio GitHub prima di pubblicare dal sito online.</div>}
+      {storeStatus.warning && <div className={styles.warning} role="status">{storeStatus.warning}</div>}
+      <div className={styles.toolbar}>
+        <div className={styles.tabs} role="group" aria-label="Stato articoli">
+          {[["all","Tutti gli articoli",entries.length],["drafts","Bozze locali",countDrafts],["published","Pubblicati",articles.length]].map(([key,label,count]) => <button key={key} type="button" onClick={() => setStatus(key)} aria-pressed={status === key}>{label}<span>{count}</span></button>)}
+        </div>
+        <div className={styles.filters}>
+          <label className={styles.search}><Search size={16}/><input ref={searchRef} aria-label="Cerca articoli" placeholder="Cerca articolo…" value={query} onChange={(event) => setQuery(event.target.value)} /><kbd>⌘ K</kbd></label>
+          <select aria-label="Filtra categoria" value={category} onChange={(event) => setCategory(event.target.value)}><option value="">Categorie</option>{categories.map((item) => <option key={item}>{item}</option>)}</select>
+          <select aria-label="Ordina articoli" value={sort} onChange={(event) => setSort(event.target.value)}><option value="recent">Più recenti</option><option value="oldest">Meno recenti</option><option value="title">Titolo A–Z</option></select>
+          <div className={styles.layoutToggle} role="group" aria-label="Visualizzazione articoli"><button type="button" aria-pressed={layout === "grid"} onClick={() => setLayout("grid")} aria-label="Vista griglia"><LayoutGrid size={17}/></button><button type="button" aria-pressed={layout === "list"} onClick={() => setLayout("list")} aria-label="Vista elenco"><List size={18}/></button></div>
+        </div>
+      </div>
+      {status === "drafts" && <p className={styles.draftExplanation}>Le bozze sono salvate solo in questo browser. Le modifiche locali a un articolo pubblicato non aggiornano il sito finché non confermi la pubblicazione.</p>}
+      <div className={styles.resultMeta}><span>{filtered.length} {filtered.length === 1 ? "articolo" : "articoli"}</span><span>{storeStatus.mode === "github" ? "GitHub collegato" : "Archivio locale"}</span></div>
+      {filtered.length ? <div className={layout === "list" ? styles.cardList : styles.cardGrid}>{filtered.map((article) => <LibraryCard key={article.slug} article={article} layout={layout} onCreate={onCreate} onEdit={onEdit} onDelete={onDelete} onAnalytics={onAnalytics}/>)}</div> :
+        <div className={styles.empty}><Library size={30} strokeWidth={1.3}/><h2>{status === "drafts" && !query && !category ? "Nessuna bozza locale" : query || category ? "Nessun articolo trovato" : "Inizia dal primo articolo"}</h2><p>{status === "drafts" ? "Le bozze salvate su questo dispositivo appariranno qui." : query || category ? "Prova a cambiare la ricerca o la categoria." : "Crea una storia e guardala in anteprima prima di pubblicarla."}</p><button className={styles.secondary} onClick={query || category ? () => { setQuery(""); setCategory(""); } : onCreate}>{query || category ? "Rimuovi filtri" : drafts.new ? "Riprendi bozza" : "Nuovo articolo"}</button></div>}
+    </section>
   );
 }
 
 function DeleteDialog({ article, busy, error, onCancel, onConfirm }) {
   if (!article) return null;
   return (
-    <div className="fixed inset-0 z-[140] grid place-items-center bg-black/65 p-4" role="dialog" aria-modal="true" aria-labelledby="delete-title">
-      <div className="w-full max-w-md bg-[#f8f6f1] p-6 text-[#171614] shadow-2xl sm:p-8">
-        <div className="flex h-12 w-12 items-center justify-center bg-red-50 text-red-700"><Trash2 size={20} /></div>
-        <h2 id="delete-title" className="mt-6 font-serif text-4xl">Eliminare l’articolo?</h2>
-        <p className="mt-4 text-sm leading-7 text-[#171614]/58">“{article.title}” non sarà più visibile sul sito. Questa azione viene salvata nell’archivio editoriale.</p>
-        {error && <p className="mt-4 border-l-2 border-red-700 bg-red-50 p-3 text-[13px] leading-5 text-red-900" role="alert">{error}</p>}
-        <div className="mt-7 grid grid-cols-2 gap-3">
-          <button onClick={onCancel} disabled={busy} className="min-h-12 border border-[#171614]/15 text-xs font-semibold uppercase hover:border-[#171614]">Annulla</button>
-          <button onClick={onConfirm} disabled={busy} className="min-h-12 bg-red-700 text-xs font-semibold uppercase text-white hover:bg-red-800 disabled:opacity-45">{busy ? "Elimino…" : "Sì, elimina"}</button>
+    <div className={styles.dialogBackdrop} role="dialog" aria-modal="true" aria-labelledby="delete-title">
+      <div className={styles.dialog}>
+        <div className={styles.deleteMark}><Trash2 size={20}/></div>
+        <h2 id="delete-title">Eliminare l’articolo?</h2>
+        <p>“{article.title}” non sarà più visibile sul sito. Questa azione viene salvata nell’archivio editoriale.</p>
+        {error && <p className={styles.errorNotice} role="alert">{error}</p>}
+        <div className={styles.dialogActions}>
+          <button type="button" onClick={onCancel} disabled={busy} className={styles.secondary}>Annulla</button>
+          <button type="button" onClick={onConfirm} disabled={busy} className={styles.dangerButton}>{busy ? "Elimino…" : "Sì, elimina"}</button>
         </div>
       </div>
     </div>
@@ -96,18 +158,29 @@ export default function AdminStudio({ initialArticles, storeStatus }) {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [drafts, setDrafts] = useState(() => Object.create(null));
+  const [analyticsSlug, setAnalyticsSlug] = useState(null);
+  const [analyticsDays, setAnalyticsDays] = useState(30);
 
-  function createArticle() {
-    setEditingArticle(null);
-    setEditorKey((value) => value + 1);
-    setView("editor");
-  }
+  useEffect(() => {
+    if (view !== "library") return undefined;
+    function refreshDrafts() {
+      const storage = Object.create(null);
+      for (const slug of ["new", ...articles.map((item) => item.slug)]) {
+        const draft = readLocalDraft(slug);
+        if (draft) storage[slug] = draft;
+      }
+      setDrafts(storage);
+    }
+    refreshDrafts();
+    window.addEventListener("storage", refreshDrafts);
+    window.addEventListener("focus", refreshDrafts);
+    return () => { window.removeEventListener("storage", refreshDrafts); window.removeEventListener("focus", refreshDrafts); };
+  }, [articles, view]);
 
-  function editArticle(article) {
-    setEditingArticle(article);
-    setEditorKey((value) => value + 1);
-    setView("editor");
-  }
+  function createArticle() { setEditingArticle(null); setEditorKey((value) => value + 1); setView("editor"); }
+  function editArticle(article) { setEditingArticle(article); setEditorKey((value) => value + 1); setView("editor"); }
+  function showAnalytics(slug = null) { setAnalyticsSlug(slug); setView("analytics"); }
 
   function handleSaved(article, previousSlug) {
     setArticles((current) => [article, ...current.filter((item) => item.slug !== previousSlug && item.slug !== article.slug)]);
@@ -126,47 +199,29 @@ export default function AdminStudio({ initialArticles, storeStatus }) {
       setDeleteTarget(null);
     } catch (error) {
       setDeleteError(error.message);
-    } finally {
-      setDeleting(false);
-    }
+    } finally { setDeleting(false); }
   }
 
-  async function logout() {
-    await fetch("/api/admin/logout", { method: "POST" });
-    window.location.reload();
-  }
+  async function logout() { await fetch("/api/admin/logout", { method: "POST" }); window.location.reload(); }
 
-  if (view === "editor") {
-    return <CanvasArticleEditor key={editorKey} article={editingArticle} storeStatus={storeStatus} onBack={() => setView("library")} onSaved={handleSaved} />;
-  }
+  if (view === "editor") return <CanvasArticleEditor key={editorKey} article={editingArticle} storeStatus={storeStatus} onBack={() => setView("library")} onSaved={handleSaved}/>;
 
   return (
-    <main className="fixed inset-0 z-[100] flex min-h-0 bg-[#ebe7de] text-[#171614]">
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-white/10 bg-[#0b0b0b] p-5 text-white lg:flex">
-        <Link href="/" target="_blank" className="px-2 py-4 font-serif text-3xl">Kroinos<span className="text-wine">.</span></Link>
-        <nav className="mt-9 grid gap-2" aria-label="Admin">
-          <button className="flex min-h-12 items-center gap-3 bg-white/10 px-3 text-left text-xs font-semibold uppercase tracking-[.07em] text-white"><Library size={16} /> Articoli</button>
-          <button onClick={createArticle} className="flex min-h-12 items-center gap-3 px-3 text-left text-xs font-semibold uppercase tracking-[.07em] text-white/48 hover:text-white"><FilePlus2 size={16} /> Nuovo articolo</button>
+    <main className={styles.shell}>
+      <header className={styles.header}>
+        <div className={styles.brand}>Kroinos<span>.</span><small>Studio</small></div>
+        <nav className={styles.nav} aria-label="Redazione">
+          <button type="button" onClick={() => setView("library")} aria-current={view === "library" ? "page" : undefined}><Library size={17}/> Articoli</button>
+          <button type="button" onClick={() => showAnalytics()} aria-current={view === "analytics" ? "page" : undefined}><BarChart3 size={17}/> Analytics</button>
+          <Link href="/" target="_blank" rel="noreferrer" className={styles.siteLink}><ArrowUpRight size={17}/> <span>Vai al sito</span></Link>
         </nav>
-        <div className="mt-auto border-t border-white/10 pt-5">
-          <Link href="/" target="_blank" className="flex min-h-11 items-center gap-3 px-3 text-xs uppercase text-white/42 hover:text-white"><ArrowUpRight size={15} /> Apri il sito</Link>
-          <button onClick={logout} className="flex min-h-11 w-full items-center gap-3 px-3 text-xs uppercase text-white/42 hover:text-white"><LogOut size={15} /> Esci</button>
-        </div>
-      </aside>
-
-      <section className="flex min-w-0 flex-1 flex-col">
-        <header className="flex min-h-16 items-center border-b border-[#171614]/12 bg-[#f8f6f1] px-4 lg:hidden">
-          <span className="font-serif text-2xl">Kroinos<span className="text-wine">.</span></span>
-          <div className="ml-auto flex gap-1">
-            <button className="grid h-10 w-10 place-items-center bg-[#171614] text-white" aria-label="Articoli"><Library size={16} /></button>
-            <button onClick={createArticle} className="grid h-10 w-10 place-items-center text-[#171614]/45" aria-label="Nuovo articolo"><FilePlus2 size={16} /></button>
-            <button onClick={logout} className="grid h-10 w-10 place-items-center text-[#171614]/45" aria-label="Esci"><LogOut size={16} /></button>
-          </div>
-        </header>
-        <div className="min-h-0 flex-1"><ArticleLibrary articles={articles} storeStatus={storeStatus} onCreate={createArticle} onEdit={editArticle} onDelete={setDeleteTarget} /></div>
-      </section>
-
-      <DeleteDialog article={deleteTarget} busy={deleting} error={deleteError} onCancel={() => { setDeleteTarget(null); setDeleteError(""); }} onConfirm={deleteArticle} />
+        <div className={styles.account}><span>Area redazione</span><button type="button" onClick={logout} aria-label="Esci"><LogOut size={15}/><span>Esci</span></button></div>
+      </header>
+      <div className={styles.scroll}>
+        {view === "library" ? <ArticleLibrary articles={articles} drafts={drafts} storeStatus={storeStatus} onCreate={createArticle} onEdit={editArticle} onDelete={setDeleteTarget} onAnalytics={showAnalytics}/> :
+          <AdminAnalytics articles={articles} slug={analyticsSlug} onSelect={setAnalyticsSlug} days={analyticsDays} onDays={setAnalyticsDays}/>}
+      </div>
+      <DeleteDialog article={deleteTarget} busy={deleting} error={deleteError} onCancel={() => { setDeleteTarget(null); setDeleteError(""); }} onConfirm={deleteArticle}/>
     </main>
   );
 }
