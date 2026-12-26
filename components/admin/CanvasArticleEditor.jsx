@@ -5,7 +5,6 @@ import {
   AlignLeft,
   AlignRight,
   ArrowLeft,
-  Bold,
   ChevronDown,
   ChevronUp,
   GripVertical,
@@ -16,7 +15,6 @@ import {
   PenLine,
   MoreHorizontal,
   Check,
-  Italic,
   Link2,
   Maximize2,
   Minimize2,
@@ -37,6 +35,7 @@ import {
 } from "lucide-react";
 import { Children, cloneElement, isValidElement, useEffect, useId, useMemo, useRef, useState } from "react";
 import ArticlePreview from "@/components/admin/ArticlePreview";
+import { headingLevel } from "@/lib/rich-text.mjs";
 
 const inputClass = "mt-2 min-h-11 w-full border border-black/18 bg-white px-3 py-2.5 text-[15px] text-black/82 outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-black/42 focus:border-wine focus:ring-1 focus:ring-wine/25";
 const labelClass = "text-[13px] font-medium text-black/68";
@@ -80,7 +79,7 @@ function normalizeBlock(block) {
       bold: Boolean(normalized.bold),
       italic: Boolean(normalized.italic),
       href: normalized.href || "",
-      ...(normalized.type === "heading" ? { level: Number(normalized.level) === 3 ? 3 : 2 } : {})
+      ...(normalized.type === "heading" ? { level: headingLevel(normalized) } : {})
     };
   }
   if (normalized.type === "image") return { ...normalized, imageData: normalized.imageData || "", preview: normalized.imageData || "" };
@@ -314,16 +313,12 @@ function BlockInspector({ block, index, total, onChange, onMove, onDelete, onIma
 
       {isText && (
         <div className="mt-5">
-          <p className="text-[13px] leading-5 text-black/58">Scrivi direttamente nell’anteprima. Qui puoi cambiare l’aspetto del testo.</p>
+          <p className="text-[13px] leading-5 text-black/58">Seleziona le parole nel manoscritto per formattarle con la barra del testo. Qui puoi regolare l’allineamento e il collegamento del blocco.</p>
           <div className="mt-4 flex flex-wrap gap-1" role="toolbar" aria-label="Formattazione del testo">
-            <FormatButton active={block.bold} label="Grassetto" onClick={() => onChange({ bold: !block.bold })}><Bold size={17} /></FormatButton>
-            <FormatButton active={block.italic} label="Corsivo" onClick={() => onChange({ italic: !block.italic })}><Italic size={17} /></FormatButton>
-            <span className="mx-1 w-px bg-black/10" />
             <FormatButton active={block.align === "left"} label="Allinea a sinistra" onClick={() => onChange({ align: "left" })}><AlignLeft size={17} /></FormatButton>
             <FormatButton active={block.align === "center"} label="Centra" onClick={() => onChange({ align: "center" })}><AlignCenter size={17} /></FormatButton>
             <FormatButton active={block.align === "right"} label="Allinea a destra" onClick={() => onChange({ align: "right" })}><AlignRight size={17} /></FormatButton>
           </div>
-          {block.type === "heading" && <Field label="Dimensione del titolo" className="mt-5"><select value={block.level || 2} onChange={(event) => onChange({ level: Number(event.target.value) })} className={inputClass}><option value={2}>Titolo principale della sezione</option><option value={3}>Sottotitolo</option></select></Field>}
           <Field label="Collegamento" hint="facoltativo" className="mt-5"><div className="relative"><Link2 size={16} className="absolute left-3 top-1/2 mt-1 -translate-y-1/2 text-black/42" /><input value={block.href || ""} onChange={(event) => onChange({ href: event.target.value })} className={`${inputClass} pl-10`} placeholder="/article/... oppure https://…" /></div></Field>
         </div>
       )}
@@ -541,13 +536,13 @@ export default function CanvasArticleEditor({ article, storeStatus, onBack, onSa
     setSelectedId(block.id);
     setMobilePanel(type === "image" || type === "button" ? "inspector" : "");
     window.requestAnimationFrame(() => {
-      const target = document.querySelector(`[data-block-id="${block.id}"] textarea`);
+      const target = document.querySelector(`[data-block-id="${block.id}"] [data-rich-text]`);
       if (target) { target.scrollIntoView({ block: "nearest" }); target.focus(); }
     });
   }
 
-  function updateBlock(id, patch) {
-    commitDraft((current) => ({ ...current, blocks: current.blocks.map((block) => block.id === id ? { ...block, ...patch } : block) }), `block-${id}-${Object.keys(patch).join("-")}`);
+  function updateBlock(id, patch, history) {
+    commitDraft((current) => ({ ...current, blocks: current.blocks.map((block) => block.id === id ? { ...block, ...patch } : block) }), history === "format" ? "format-action" : `block-${id}-${Object.keys(patch).join("-")}`);
   }
 
   function deleteSelectedBlock() {
@@ -765,7 +760,6 @@ export default function CanvasArticleEditor({ article, storeStatus, onBack, onSa
     setCanvasOnly(true);
   };
   const toggleWriting = () => { setCanvasOnly(false); setMobilePanel(""); };
-  const isTextBlock = selectedBlock && ["heading", "paragraph", "quote"].includes(selectedBlock.type);
 
   return (
     <div className="admin-editor studio-shell fixed inset-0 z-[100] flex min-h-0 flex-col">
@@ -828,9 +822,7 @@ export default function CanvasArticleEditor({ article, storeStatus, onBack, onSa
         )}
         <main className={`studio-scroll ${focusMode && !canvasOnly ? "is-focus" : ""}`}>
           {!canvasOnly && <div className="studio-page-caption"><span><span className="studio-caption-dot" /> MANOSCRITTO</span><span>{draft.category} <b>·</b> {draft.blocks.length} blocchi</span></div>}
-          {!canvasOnly && selectedBlock && !focusMode && <div className="studio-context" role="toolbar" aria-label="Strumenti del blocco"><span>{blockName(selectedBlock.type)}</span>{isTextBlock && <>
-            <button type="button" onClick={() => updateBlock(selectedId, { bold: !selectedBlock.bold })} aria-pressed={selectedBlock.bold} className={iconButtonClass} aria-label="Grassetto"><Bold size={16} /></button>
-            <button type="button" onClick={() => updateBlock(selectedId, { italic: !selectedBlock.italic })} aria-pressed={selectedBlock.italic} className={iconButtonClass} aria-label="Corsivo"><Italic size={16} /></button></>}
+          {!canvasOnly && selectedBlock && !focusMode && <div className="studio-context" role="toolbar" aria-label="Strumenti del blocco"><span>{blockName(selectedBlock.type)}</span>
             <button type="button" onClick={() => moveBlock(selectedIndex, -1)} disabled={selectedIndex <= 0} className={iconButtonClass} aria-label="Sposta blocco in alto"><ChevronUp size={17} /></button>
             <button type="button" onClick={() => moveBlock(selectedIndex, 1)} disabled={selectedIndex === draft.blocks.length - 1} className={iconButtonClass} aria-label="Sposta blocco in basso"><ChevronDown size={17} /></button>
             <button type="button" onClick={() => setMobilePanel("inspector")} className={iconButtonClass} aria-label="Altre opzioni blocco"><MoreHorizontal size={17} /></button>

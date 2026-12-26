@@ -13,9 +13,11 @@ import { analyticsEnabled } from "@/lib/analytics";
 import { getArticleNodes } from "@/lib/article-content";
 import { getArticles } from "@/lib/article-store";
 import { absoluteUrl, siteConfig } from "@/lib/site";
+import RichTextContent from "@/components/RichTextContent";
+import { headingClass } from "@/lib/rich-text.mjs";
 
 function formattedText(node) {
-  const content = <span className={`${node.bold ? "font-semibold" : ""} ${node.italic ? "italic" : ""}`}>{node.text}</span>;
+  const content = <RichTextContent block={node} />;
   if (!node.href) return content;
   const external = /^https?:\/\//i.test(node.href);
   return <a href={node.href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined} className="underline decoration-wine/70 underline-offset-4 hover:text-cream">{content}</a>;
@@ -132,7 +134,7 @@ export default async function ArticleDetailPage({ params }) {
                   return (
                     <div key={`${node.id}-${index}`} className={`scroll-mt-28 pt-10 ${textAlignment(node)}`} id={node.id}>
                       <div className={`mb-5 h-px w-24 bg-wine/40 ${node.align === "center" ? "mx-auto" : node.align === "right" ? "ml-auto" : ""}`} />
-                      <Heading className={`font-serif leading-none text-cream ${node.level === 3 ? "text-3xl md:text-4xl" : "text-4xl md:text-5xl"}`}>{formattedText(node)}</Heading>
+                      <Heading className={`font-serif leading-none text-cream ${headingClass(node)}`}>{formattedText(node)}</Heading>
                     </div>
                   );
                 }
