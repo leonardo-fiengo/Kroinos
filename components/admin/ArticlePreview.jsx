@@ -15,6 +15,9 @@ import {
   Type
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import RichTextEditor from "@/components/admin/RichTextEditor";
+import RichTextContent from "@/components/RichTextContent";
+import { headingLevel } from "@/lib/rich-text.mjs";
 
 const insertOptions = [
   { type: "heading", label: "Titolo", icon: Type },
@@ -120,7 +123,7 @@ function BlockControls({ index, total, onMove, onDragStart, onDragEnd }) {
 }
 
 function PreviewBlock({ block, index, total, selected, dragOver, readOnly, onSelect, onUpdate, onMove, onDragStart, onDragOver, onDrop, onDragEnd }) {
-  const textClasses = `${alignmentClass(block.align)} ${block.bold ? "font-semibold" : ""} ${block.italic ? "italic" : ""}`;
+  const textClasses = alignmentClass(block.align);
   const shared = `studio-block group/block relative rounded-sm outline-none ring-inset transition-[box-shadow,background-color,opacity] duration-150 ${readOnly ? "" : "cursor-text hover:ring-2 hover:ring-wine/35 focus:ring-2 focus:ring-wine/50"} ${selected ? "bg-white/[.025] ring-2 ring-wine" : "ring-wine/0"} ${dragOver && !readOnly ? "before:absolute before:-top-3 before:inset-x-0 before:h-0.5 before:bg-wine" : ""}`;
 
   function selectOnKey(event) {
@@ -133,21 +136,22 @@ function PreviewBlock({ block, index, total, selected, dragOver, readOnly, onSel
 
   let content;
   if (block.type === "heading") {
-    const Heading = block.level === 3 ? "h3" : "h2";
+    const Heading = headingLevel(block) === 3 ? "h3" : "h2";
+    const headingSize = block.titleStyle ? "text-5xl" : headingLevel(block) === 1 ? "text-4xl" : headingLevel(block) === 3 ? "text-2xl" : "text-3xl";
     content = (
       <div className={`${shared} pt-7`} role={readOnly ? undefined : "group"} tabIndex={readOnly ? undefined : 0} onClick={readOnly ? undefined : onSelect} onKeyDown={readOnly ? undefined : selectOnKey}>
         <div className={`mb-3 h-px w-16 bg-[#9b1327]/55 ${block.align === "center" ? "mx-auto" : block.align === "right" ? "ml-auto" : ""}`} />
         {!readOnly ? (
-          <AutoTextarea value={block.text} onChange={(text) => onUpdate({ text })} onFocus={onSelect} label="Testo del titolo" placeholder="Titolo della sezione" className={`${textClasses} font-serif ${block.level === 3 ? "text-2xl" : "text-3xl"} leading-none text-[#f1eee7]`} />
+          <RichTextEditor block={block} selected={selected} onUpdate={onUpdate} onFocus={onSelect} label="Testo del titolo" placeholder="Titolo della sezione" className={`${textClasses} font-serif ${headingSize} leading-none text-[#f1eee7]`} />
         ) : (
-          <Heading className={`${textClasses} font-serif ${block.level === 3 ? "text-2xl" : "text-3xl"} leading-none text-[#f1eee7]`}>{block.text || "Titolo della sezione"}</Heading>
+          <Heading className={`${textClasses} font-serif ${headingSize} leading-none text-[#f1eee7]`}>{block.text ? <RichTextContent block={block} /> : "Titolo della sezione"}</Heading>
         )}
       </div>
     );
   } else if (block.type === "quote") {
     content = (
       <blockquote className={`${shared} border-l-2 border-[#9b1327] py-2 pl-5 font-serif text-2xl leading-tight text-[#f1eee7] ${textClasses}`} tabIndex={readOnly ? undefined : 0} onClick={readOnly ? undefined : onSelect} onKeyDown={readOnly ? undefined : selectOnKey}>
-        {!readOnly ? <AutoTextarea value={block.text} onChange={(text) => onUpdate({ text })} onFocus={onSelect} label="Testo della citazione" placeholder="Una citazione importante…" className={`${textClasses} font-serif text-2xl leading-tight text-[#f1eee7]`} /> : <>“{block.text || "Una citazione importante…"}”</>}
+        {!readOnly ? <RichTextEditor block={block} selected={selected} onUpdate={onUpdate} onFocus={onSelect} label="Testo della citazione" placeholder="Una citazione importante…" className={`${textClasses} font-serif text-2xl leading-tight text-[#f1eee7]`} /> : <>“{block.text ? <RichTextContent block={block} /> : "Una citazione importante…"}”</>}
       </blockquote>
     );
   } else if (block.type === "image") {
@@ -177,9 +181,9 @@ function PreviewBlock({ block, index, total, selected, dragOver, readOnly, onSel
     content = (
       <div className={shared} tabIndex={readOnly ? undefined : 0} onClick={readOnly ? undefined : onSelect} onKeyDown={readOnly ? undefined : selectOnKey}>
         {!readOnly ? (
-          <AutoTextarea value={block.text} onChange={(text) => onUpdate({ text })} onFocus={onSelect} label="Testo del paragrafo" placeholder="Inizia a scrivere il paragrafo…" className={`${textClasses} text-[16px] leading-8 text-[#f1eee7]/78`} />
+          <RichTextEditor block={block} selected={selected} onUpdate={onUpdate} onFocus={onSelect} label="Testo del paragrafo" placeholder="Inizia a scrivere il paragrafo…" className={`${textClasses} text-[16px] leading-8 text-[#f1eee7]/78`} />
         ) : (
-          <p className={`${textClasses} whitespace-pre-line text-[16px] leading-8 text-[#f1eee7]/78`}>{block.text || "Inizia a scrivere il paragrafo…"}</p>
+          <p className={`${textClasses} whitespace-pre-line text-[16px] leading-8 text-[#f1eee7]/78`}>{block.text ? <RichTextContent block={block} /> : "Inizia a scrivere il paragrafo…"}</p>
         )}
       </div>
     );
@@ -248,7 +252,7 @@ export default function ArticlePreview({
           <InsertControl index={0} open={insertAt === 0} onOpen={setInsertAt} onInsert={onInsertBlock} />
           {draft.blocks.map((block, index) => (
             <div key={block.id}>
-              <PreviewBlock block={block} index={index} total={draft.blocks.length} selected={selectedBlockId === block.id} dragOver={dragOverIndex === index} readOnly={false} onSelect={() => onSelectBlock(block.id, index)} onUpdate={(patch) => onUpdateBlock(block.id, patch)} onMove={onMoveBlock} onDragStart={onDragStart} onDragOver={onDragOver} onDrop={onDrop} onDragEnd={onDragEnd} />
+              <PreviewBlock block={block} index={index} total={draft.blocks.length} selected={selectedBlockId === block.id} dragOver={dragOverIndex === index} readOnly={false} onSelect={() => onSelectBlock(block.id, index)} onUpdate={(patch, history) => onUpdateBlock(block.id, patch, history)} onMove={onMoveBlock} onDragStart={onDragStart} onDragOver={onDragOver} onDrop={onDrop} onDragEnd={onDragEnd} />
               <InsertControl index={index + 1} open={insertAt === index + 1} onOpen={setInsertAt} onInsert={onInsertBlock} />
             </div>
           ))}
@@ -301,7 +305,7 @@ export default function ArticlePreview({
                   dragOver={dragOverIndex === index}
                   readOnly={readOnly}
                   onSelect={() => onSelectBlock(block.id, index)}
-                  onUpdate={(patch) => onUpdateBlock(block.id, patch)}
+                  onUpdate={(patch, history) => onUpdateBlock(block.id, patch, history)}
                   onMove={onMoveBlock}
                   onDragStart={onDragStart}
                   onDragOver={onDragOver}
