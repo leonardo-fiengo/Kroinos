@@ -1,5 +1,67 @@
 {
-  "articles": [],
+  "articles": [
+    {
+      "id": "ce929ea4-f894-4374-a573-5077d93a44ff",
+      "slug": "test",
+      "title": "Test",
+      "subtitle": "Test",
+      "category": "Vino",
+      "date": "26 dicembre 2026",
+      "publishedAt": "2026-12-26",
+      "createdAt": "2026-12-30T12:10:28.861Z",
+      "updatedAt": "2026-12-30T12:10:28.861Z",
+      "author": "Carmen Buongiovanni",
+      "region": "Italia",
+      "difficulty": "Accessibile",
+      "readTime": "1 min",
+      "featured": true,
+      "image": "https://raw.githubusercontent.com/leonardo-fiengo/Kroinos/main/public/uploads/test-cover-1798632627268-35f33af3.webp",
+      "imageAlt": "Wow",
+      "pullQuote": "",
+      "sourceUrl": "",
+      "sourceLabel": "Kroinos / Redazione",
+      "bottle": "",
+      "tags": [
+        "Vino"
+      ],
+      "notes": {
+        "acidity": 50,
+        "body": 50,
+        "tannins": 30,
+        "sweetness": 10,
+        "finish": 60
+      },
+      "blocks": [
+        {
+          "id": "d925ecda-3d8d-49c8-b2f4-97cb0f83b49f",
+          "type": "quote",
+          "text": "Titolo della prima sezione\nCrazy",
+          "align": "left",
+          "bold": false,
+          "italic": false,
+          "runs": [
+            {
+              "text": "Titolo della prima sezione\n"
+            },
+            {
+              "text": "Crazy",
+              "bold": true
+            }
+          ],
+          "href": ""
+        },
+        {
+          "id": "f0e12ab2-c798-45ae-9e20-5444c9c40b4b",
+          "type": "paragraph",
+          "text": "Inizia qui a scrivere il tuo articolo.",
+          "align": "left",
+          "bold": false,
+          "italic": false,
+          "href": ""
+        }
+      ]
+    }
+  ],
   "deletedSlugs": [
     "ciao"
   ]
